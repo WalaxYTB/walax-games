@@ -109,7 +109,7 @@
         <div class="desc">${esc(g.description)}</div>${g.controles ? `<div class="ctl">${I.keys} ${esc(g.controles)}</div>` : ''}
         ${adSlot(C.blocBanniere, 728, 90)}
       </div><aside class="side">${adSlot(C.blocCote, 300, 250)}<h3 style="margin-top:6px">Autres jeux</h3>${others.map(o => `<div class="mini" ${o.statut === 'jouable' ? `data-id="${o.id}"` : ''}><div class="t">${thumb(o)}</div><div><b>${esc(o.titre)}</b><small>${o.statut === 'jouable' ? esc(o.accroche) : 'Bientôt'}</small></div></div>`).join('')}</aside></div>`;
-    $('#launch').onclick = () => { $('#stage').innerHTML = `<iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>`; setTimeout(() => { const f = $('#stage iframe'); f && f.focus(); }, 300); };
+    $('#launch').onclick = () => { $('#stage').innerHTML = `<iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`; setTimeout(() => { const f = $('#stage iframe'); f && f.focus(); }, 300); };
     $('#g-back').onclick = () => go('');
     $('#g-full').onclick = () => { const s = $('#stage'); if (!s.querySelector('iframe')) $('#launch').click(); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
     bindCards($('#view')); pushAds(); scrollTo(0, 0);

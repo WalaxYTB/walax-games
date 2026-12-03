@@ -72,19 +72,19 @@
     {
       "id": "signal13",
       "titre": "SIGNAL 13",
-      "accroche": "Horreur coop en ligne",
-      "description": "Explore des lieux abandonnés avec ton équipe, récupère le butin et survis à ce qui rôde dans le noir.",
-      "image": "",
+      "accroche": "Horreur coop jusqu'à 4 joueurs",
+      "description": "Descends avec ton équipe dans des lieux abandonnés (ferme, abbaye, hôpital, usine), récupère le butin pour atteindre le quota et ressors vivant. Les créatures entendent ta voix : parle trop fort et elles viennent te chercher.",
+      "image": "img/signal13.jpg",
       "categories": [
         "horreur",
         "coop",
         "multijoueur"
       ],
       "couleur": "#e0413e",
-      "statut": "bientot",
+      "statut": "jouable",
       "multijoueur": true,
-      "nouveau": false,
-      "controles": "ZQSD / WASD, souris, E pour interagir"
+      "nouveau": true,
+      "controles": "WASD / ZQSD, souris, E interagir, F lampe, Maj courir, C s'accroupir, V parler, Échap pour les réglages"
     }
   ]
 }
