@@ -289,7 +289,8 @@
         if (touchDev && Math.min(innerWidth, innerHeight) < 600) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
         const st = $('#stage');
         st.insertAdjacentHTML('beforeend', `<div class="gload"><div class="spin"></div><b>Chargement de ${esc(g.titre)}</b><small>Le premier lancement peut prendre quelques secondes</small></div><iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`);
-        document.body.classList.add('playing'); $$('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } });
+        document.body.classList.add('playing');
+        if (!$('#gtip')) st.insertAdjacentHTML('afterend', '<div class="gtip" id="gtip"><kbd>Échap</kbd> libère la souris pour revenir au site</div>'); $$('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } });
         const f = $('iframe', st); f.onload = () => { const l = $('#launch'); l && l.remove(); const gl = $('.gload', st); gl && gl.classList.add('out'); setTimeout(() => gl && gl.remove(), 400); f.focus(); };
         if (st.getBoundingClientRect().top < 0 || st.getBoundingClientRect().bottom > innerHeight) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
