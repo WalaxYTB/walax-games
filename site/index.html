@@ -5,28 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-adsense-account" content="ca-pub-6588358316206641">
 <title>Walax Games — Jeux gratuits en ligne</title>
-<meta name="description" content="Joue gratuitement aux jeux Walax Games dans ton navigateur : VALHOOK, Le Concierge, Yeet Express et plus. Un seul compte pour tous les jeux.">
+<meta name="description" content="Joue gratuitement aux jeux Walax Games dans ton navigateur : VOXIDE, VALHOOK, Le Concierge, Yeet Express, SIGNAL 13. Un seul compte pour tous les jeux.">
+<meta name="theme-color" content="#07080d">
+<meta property="og:title" content="Walax Games — Jeux gratuits en ligne">
+<meta property="og:description" content="FPS, horreur, coop, aventure : des jeux gratuits dans ton navigateur, avec un seul compte.">
+<meta property="og:image" content="https://walaxgames.com/img/voxide.jpg">
+<link rel="icon" href="portail/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="jeux/valhook/css/fonts.css">
 <link rel="stylesheet" href="portail/portail.css">
 <script src="portail/config.js"></script>
 </head>
 <body>
-<header class="top">
-  <a class="logo" href="./" aria-label="Accueil Walax Games"><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z" fill="currentColor"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></a>
-  <nav class="cats" id="cats"></nav>
-  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Rechercher un jeu" autocomplete="off"></label>
+<header class="top" id="top">
+  <a class="logo" href="./" data-nav="" aria-label="Accueil Walax Games"><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="search" id="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Rechercher un jeu" autocomplete="off"><kbd>/</kbd><div class="sres" id="sres"></div></div>
   <button class="acc" id="accbtn"></button>
 </header>
 
 <main id="view"></main>
 
 <footer class="foot">
-  <div class="logo small"><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z" fill="currentColor"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></div>
-  <p>Des jeux gratuits à jouer dans ton navigateur, sans téléchargement. Un seul compte pour tous les jeux.</p>
-  <p class="fine">© <span id="yr"></span> Walax Games · <a href="portail/confidentialite.html">Confidentialité</a></p>
+  <div class="fwrap">
+    <div class="fcol fbrand">
+      <a class="logo" href="./" data-nav=""><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></a>
+      <p>Des jeux gratuits à jouer dans ton navigateur, sans téléchargement. Un seul compte pour toute ta progression.</p>
+    </div>
+    <div class="fcol"><h4>Jeux</h4><div id="flinks"></div></div>
+    <div class="fcol"><h4>Walax Games</h4><a href="./" data-nav="">Accueil</a><a href="?cat=multijoueur" data-nav="multijoueur">Jeux multijoueur</a><a href="#" id="f-acc">Mon compte</a><a href="portail/confidentialite.html">Confidentialité</a></div>
+  </div>
+  <div class="fine">© <span id="yr"></span> Walax Games. Tous droits réservés.</div>
 </footer>
 
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div class="modal vmodal" id="vmodal" hidden><div class="vbox"><button class="mx" id="vclose" aria-label="Fermer"></button><video id="vplayer" controls playsinline></video></div></div>
 <div class="toast" id="toast"></div>
 <script src="portail/portail.js"></script>
 </body>

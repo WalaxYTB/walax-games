@@ -16,7 +16,22 @@
       "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
-      "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter"
+      "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter",
+      "video": "video/voxide.mp4",
+      "genre": "FPS",
+      "joueurs": "Multijoueur en ligne",
+      "modes": [
+        "Zombies en vagues",
+        "Multijoueur classé",
+        "Battle Royale",
+        "Tournois et séries d’éliminations"
+      ],
+      "plateformes": [
+        "Navigateur",
+        "PC (Steam)",
+        "iPhone"
+      ],
+      "trailer": "video/voxide-trailer.mp4"
     },
     {
       "id": "valhook",
@@ -33,7 +48,19 @@
       "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
-      "controles": "ZQSD / WASD pour bouger, souris pour viser, clic pour lancer, Échap pour le menu"
+      "controles": "ZQSD / WASD pour bouger, souris pour viser, clic pour lancer, Échap pour le menu",
+      "genre": "Aventure",
+      "joueurs": "1 à 32 joueurs",
+      "modes": [
+        "Pêche et trick shots",
+        "Survie et artisanat",
+        "Ville à bâtir",
+        "Boss : Kraken et Abysses"
+      ],
+      "plateformes": [
+        "Navigateur",
+        "PC"
+      ]
     },
     {
       "id": "concierge",
@@ -50,7 +77,18 @@
       "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
-      "controles": "ZQSD / WASD, souris, E pour interagir"
+      "controles": "ZQSD / WASD, souris, E pour interagir",
+      "genre": "Infiltration",
+      "joueurs": "1 à 4 joueurs",
+      "modes": [
+        "Missions d’infiltration",
+        "Coop en ligne",
+        "Passe de combat",
+        "Succès à débloquer"
+      ],
+      "plateformes": [
+        "Navigateur"
+      ]
     },
     {
       "id": "yeet",
@@ -67,7 +105,18 @@
       "statut": "bientot",
       "multijoueur": true,
       "nouveau": false,
-      "controles": "ZQSD / WASD, souris, clic pour lancer"
+      "controles": "ZQSD / WASD, souris, clic pour lancer",
+      "genre": "Coop",
+      "joueurs": "Solo ou coop en ligne",
+      "modes": [
+        "Livraisons en équipe",
+        "Armes et voleurs",
+        "Camion à conduire",
+        "Passe de combat"
+      ],
+      "plateformes": [
+        "Navigateur"
+      ]
     },
     {
       "id": "signal13",
@@ -84,7 +133,19 @@
       "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
-      "controles": "WASD / ZQSD, souris, E interagir, F lampe, Maj courir, C s'accroupir, V parler, Échap pour les réglages"
+      "controles": "WASD / ZQSD, souris, E interagir, F lampe, Maj courir, C s'accroupir, V parler, Échap pour les réglages",
+      "genre": "Horreur",
+      "joueurs": "1 à 4 joueurs",
+      "modes": [
+        "Exploration en équipe",
+        "Butin à récupérer",
+        "Créatures dans le noir",
+        "Lieux abandonnés"
+      ],
+      "plateformes": [
+        "Navigateur",
+        "PC"
+      ]
     }
   ]
 }
