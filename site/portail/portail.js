@@ -306,7 +306,21 @@
   }
 
   // ---------- routeur ----------
+  // Quitter un jeu proprement : on libère ses contextes WebGL et on vide l'iframe AVANT de l'enlever de la page
+  // (sinon la carte graphique garde des surfaces fantômes et l'affichage peut figer jusqu'à un Alt+Tab).
+  function stopGame() {
+    const f = $('#stage iframe'); if (!f) return;
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); } catch (e) { }
+    try {
+      const d = f.contentDocument; if (d && d.pointerLockElement) d.exitPointerLock();
+      d && d.querySelectorAll('canvas[data-engine]').forEach(c => { for (const k of ['webgl2', 'webgl']) { try { const gl = c.getContext(k); const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) { x.loseContext(); break; } } catch (e) { } } });
+      d && d.querySelectorAll('audio,video').forEach(m => { try { m.pause(); } catch (e) { } });
+    } catch (e) { }
+    try { f.src = 'about:blank'; } catch (e) { }
+    f.remove();
+  }
   function route(play) {
+    stopGame();
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
     if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
