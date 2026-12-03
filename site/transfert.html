@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-adsense-account" content="ca-pub-6588358316206641">
+<title>Transférer ma progression — Walax Games</title>
+<meta name="description" content="Importe ta progression d&#x27;une autre version du jeu sur walaxgames.com.">
+<link rel="canonical" href="https://walaxgames.com/transfert"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#07080d">
+<link rel="icon" href="portail/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="jeux/valhook/css/fonts.css">
+<link rel="stylesheet" href="portail/page.css">
+</head>
+<body>
+<header class="ptop"><a class="logo" href="./"><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></a>
+<nav><a href="./">Accueil</a><a href="?jeu=voxide">Jouer à VOXIDE</a><a href="guides/voxide">Guide VOXIDE</a></nav>
+<a class="pbtn" href="?jeu=voxide">Jouer gratuitement</a></header>
+<main class="art">
+
+<p class="kick">Transfert</p>
+<h1>Transférer ma progression</h1>
+<p class="lead">Importe sur walaxgames.com une sauvegarde venant d'une autre version du jeu (par exemple la version PC .exe). Ta progression actuelle sur ce navigateur est gardée en copie de secours.</p>
+<div class="drop" id="drop"><b>Choisis ton fichier de sauvegarde</b><small>Fichier .json fourni par Walax Games</small><input type="file" id="f" accept=".json,application/json"></div>
+<div id="res" class="res" hidden></div>
+<h2>Comment ça marche</h2>
+<ul><li>Le fichier est lu directement dans ton navigateur : il n'est envoyé nulle part.</li>
+<li>Il remplace la progression du jeu sur ce navigateur. L'ancienne est gardée et peut être remise avec le bouton « Annuler le transfert ».</li>
+<li>Fais le transfert sur l'appareil et le navigateur où tu veux jouer.</li></ul>
+<script>
+(() => {
+  const JEUX = { voxide: { cle: 'bastionz_save_v1', titre: 'VOXIDE' } };
+  const res = document.getElementById('res'), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const show = (h, ok) => { res.hidden = false; res.className = 'res ' + (ok ? 'ok' : 'ko'); res.innerHTML = h; };
+  document.getElementById('f').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      const o = JSON.parse(await file.text()); const j = JEUX[o.jeu];
+      if (!o.walax_transfert || !j || o.cle !== j.cle || !o.donnees || typeof o.donnees !== 'object') throw new Error('Ce fichier n\'est pas une sauvegarde Walax Games valide.');
+      const old = localStorage.getItem(j.cle); if (old) localStorage.setItem(j.cle + '_avant_transfert', old);
+      localStorage.setItem(j.cle, JSON.stringify(o.donnees));
+      const d = o.donnees;
+      show(`<b>Progression ${esc(j.titre)} importée.</b><span>${d.name ? 'Joueur : ' + esc(d.name) + ' · ' : ''}${d.level != null ? 'Niveau ' + esc(d.level) + ' · ' : ''}${d.gems != null ? esc(d.gems) + ' éclats · ' : ''}${d.credits != null ? esc(d.credits) + ' crédits' : ''}</span><div class="acts"><a class="pbtn" href="../?jeu=${o.jeu}">Jouer à ${esc(j.titre)}</a>${old ? '<button id="undo" class="undo">Annuler le transfert</button>' : ''}</div>`, true);
+      const u = document.getElementById('undo'); if (u) u.onclick = () => { localStorage.setItem(j.cle, old); localStorage.removeItem(j.cle + '_avant_transfert'); show('<b>Transfert annulé.</b><span>Ton ancienne progression est revenue.</span>', true); };
+    } catch (err) { show('<b>Impossible d\'importer ce fichier.</b><span>' + esc(err.message) + '</span>', false); }
+  });
+})();
+</script>
+
+</main>
+<footer class="pfoot"><div><a class="logo" href="./"><span class="lg-mark"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z"/></svg></span><span class="lg-t">WALAX<b>GAMES</b></span></a><p>Des jeux gratuits à jouer dans ton navigateur, sans téléchargement.</p></div>
+<nav><a href="./">Accueil</a><a href="guides/voxide">Guide VOXIDE</a><a href="a-propos">À propos</a><a href="contact">Contact</a><a href="confidentialite">Confidentialité</a><a href="conditions">Conditions d'utilisation</a></nav>
+<small>© 2026 Walax Games. Tous droits réservés.</small></footer>
+</body>
+</html>

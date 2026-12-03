@@ -17,7 +17,7 @@
   const T = FR ? {} : { 'Acheter des': 'Buy', 'Boutique': 'Shop', 'Changer de compte': 'Switch account', 'Nom de joueur': 'Player name', 'Mot de passe': 'Password', 'Connexion': 'Log in', 'Créer un compte': 'Create account',
     'intro': 'Log in with your Walax Games account (the same as on the website) to buy.', 'offertes': 'free', 'Bientôt': 'Soon', 'Chargement des offres…': 'Loading offers…',
     'secure': 'Secure payment by Stripe. Your {m} arrive in the game a few seconds after payment.', 'merci': 'added. Thank you!', 'Ouverture…': 'Opening…',
-    'reviens': 'Finish the payment in the new tab, then come back here.', 'login1': 'Log in first.', 'gemmes': 'gems', 'runes': 'runes' };
+    'reviens': 'Finish the payment in the new tab, then come back here.', 'login1': 'Log in first.', 'gemmes': 'gems', 'runes': 'runes', 'éclats': 'shards' };
   const t = (k, fr) => FR ? fr : (T[k] || fr);
   const mon = m => FR ? m : (T[m] || m);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
