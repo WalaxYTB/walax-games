@@ -94,7 +94,7 @@
   }
   function adSlot(slot, w, h) {
     if (!slot || !C.adsClient) return '';
-    return `<div class="adbox"><small>Publicité</small><ins class="adsbygoogle" style="display:inline-block;width:${w}px;height:${h}px" data-ad-client="${C.adsClient}" data-ad-slot="${slot}"${C.adsTest ? ' data-adtest="on"' : ''}></ins></div>`;
+    return `<div class="adbox"><small>Publicité</small><ins class="adsbygoogle" style="display:block;width:100%;max-width:${w}px;min-height:${h}px" data-ad-client="${C.adsClient}" data-ad-slot="${slot}" data-ad-format="auto" data-full-width-responsive="true"${C.adsTest ? ' data-adtest="on"' : ''}></ins></div>`;
   }
   function pushAds() { document.querySelectorAll('ins.adsbygoogle:not([data-done])').forEach(a => { a.dataset.done = 1; try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { } }); }
   function gamePage(g) {

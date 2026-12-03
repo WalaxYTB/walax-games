@@ -5,6 +5,6 @@ window.WALAX = {
   // Pubs Google AdSense (s'activent quand les numéros de blocs sont remplis)
   adsClient: 'ca-pub-6588358316206641',
   adsTest: false,
-  blocBanniere: '',                  // bloc display horizontal (728 × 90), page de jeu
-  blocCote: '',                      // bloc display carré (300 × 250), à côté du jeu
+  blocBanniere: '5660425630',                  // bloc display horizontal (728 × 90), page de jeu
+  blocCote: '1721180627',                      // bloc display carré (300 × 250), à côté du jeu
 };
