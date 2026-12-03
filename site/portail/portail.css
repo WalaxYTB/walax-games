@@ -184,3 +184,4 @@ main{flex:1;width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 .acc{white-space:nowrap}
 @media (max-width:760px){.acc.out{padding:0 14px;font-size:13px}.sh{flex-direction:column;align-items:flex-start}.filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filters button{white-space:nowrap}.hc h1{font-size:44px}.btn{height:50px;padding:0 20px;font-size:15px}}
+.sh{flex-wrap:wrap}.sh h2{white-space:nowrap}
