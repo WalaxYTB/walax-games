@@ -134,10 +134,14 @@
 
   // ---------- bande-annonce ----------
   function trailer(g) {
-    const v = $('#vplayer'); v.src = g.trailer || g.video; v.muted = false; $('#vmodal').hidden = false; v.currentTime = 0; v.play().catch(() => { });
+    const v = $('#vplayer'); const src = g.trailer || g.video;
+    // une seule vidéo à la fois : on met en pause celles de la page pendant la bande-annonce
+    $$('video').forEach(x => { if (x !== v && !x.paused) { x.pause(); x.dataset.rep = '1'; } });
+    if (v.getAttribute('src') !== src) v.src = src; v.muted = false; $('#vmodal').hidden = false; v.currentTime = 0; v.play().catch(() => { });
     pauseHero();
   }
-  function closeTrailer() { const v = $('#vplayer'); v.pause(); v.removeAttribute('src'); v.load(); $('#vmodal').hidden = true; }
+  function closeTrailer() { const v = $('#vplayer'); if ($('#vmodal').hidden) return; v.pause(); $('#vmodal').hidden = true;
+    $$('video[data-rep]').forEach(x => { delete x.dataset.rep; x.play().catch(() => { }); }); }
   $('#vclose').innerHTML = I.x; $('#vclose').onclick = closeTrailer;
   $('#vmodal').addEventListener('mousedown', e => { if (e.target.id === 'vmodal') closeTrailer(); });
   addEventListener('keydown', e => {

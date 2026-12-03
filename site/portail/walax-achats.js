@@ -64,7 +64,7 @@
   const CSS = `
   #wa-btn{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:none;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border:0;border-radius:12px;cursor:pointer;font:800 14px Rubik,system-ui,sans-serif;letter-spacing:.4px;color:#1a0d02;background:linear-gradient(180deg,#ffb04a,#ff7a1a);box-shadow:0 8px 22px rgba(0,0,0,.4)}
   #wa-btn.on{display:flex}#wa-btn svg,#wa svg:not(.wi){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  #wa{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(4,5,10,.78);backdrop-filter:blur(8px);font-family:Rubik,system-ui,sans-serif;color:#eef0f8}
+  #wa{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(4,5,10,.9);font-family:Rubik,system-ui,sans-serif;color:#eef0f8}
   #wa.on{display:grid}#wa .bx{position:relative;width:min(900px,95vw);max-height:94vh;overflow:auto;padding:26px 26px 20px;border-radius:22px;background:radial-gradient(ellipse at 50% -10%,rgba(56,230,255,.14),transparent 55%),linear-gradient(180deg,#151827,#0d0f19);border:1px solid rgba(255,255,255,.08);box-shadow:0 50px 100px rgba(0,0,0,.65)}
   #wa .hd{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-right:40px}#wa .hd .hi{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--wc),#7b4dff);color:#06121a;box-shadow:0 8px 24px rgba(56,230,255,.3)}#wa .hd .hi svg{width:26px;height:26px;stroke-width:2.2}
   #wa h2{margin:0;font:900 italic 26px/1 Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px}#wa .hd small{display:block;margin-top:5px;color:#8d93ad;font-size:13px}

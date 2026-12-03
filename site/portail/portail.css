@@ -281,3 +281,13 @@ body.playing .top.solid{background:rgba(9,10,16,.97)}
 body.playing .gh .bg{display:none}
 .stage iframe{contain:strict}
 .gtip{margin:10px 0 0;color:var(--mut);font-size:13.5px;display:flex;align-items:center;gap:8px}.gtip kbd{padding:2px 8px;border-radius:6px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;font:700 12px Rubik}
+
+/* ---- anti-gel : aucun flou transparent (backdrop-filter) sur le portail ----
+   Sous Windows, Chrome peut figer l'affichage quand un flou transparent se superpose à une vidéo
+   (bande-annonce, vidéo de l'accueil) : la page ne répond plus avant un Alt+Tab. On le remplace par des fonds opaques. */
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.top.solid{background:rgba(9,10,16,.96)}
+.modal{background:rgba(4,5,9,.9)}
+.btn.ghost{background:rgba(30,32,46,.92)}
+.panel{background:rgba(18,20,31,.97)}
+.gload{background:rgba(7,8,13,.94)}
