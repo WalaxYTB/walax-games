@@ -205,7 +205,7 @@
     document.title = 'Walax Games — Joue à VOXIDE gratuitement en ligne'; renderNav('home');
     const live = JEUX.filter(g => !isSoon(g)), soon = JEUX.filter(isSoon), g = live[0];
     const heroHtml = g ? `
-      <section class="h3" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="${esc(g.image)}" alt="">` : ''}</div><div class="h3in">
+      <section class="h3" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="img/${g.id}-flou.jpg" alt="">` : ''}</div><div class="h3in">
         <div class="h3t">
           <span class="kick"><i></i>Gratuit · Dans ton navigateur</span>
           <h1>${esc(g.titre)}</h1>
@@ -259,9 +259,10 @@
     pauseHero(); renderNav(g.id); document.title = g.titre + (isSoon(g) ? ' — Bientôt sur Walax Games' : ' — Joue gratuitement en ligne | Walax Games');
     setMeta(g.titre + ' : ' + g.description);
     const soon = isSoon(g), others = JEUX.filter(x => x.id !== g.id);
+    const flou = g => `img/${g.id}-flou.jpg`;   // image minuscule déjà floutée : aucun filtre CSS coûteux
     const bgMedia = g.image ? `<img src="${esc(g.image)}" alt="">` : '';
     $('#view').innerHTML = `
-      <section class="gh" style="--c:${g.couleur}"><div class="bg">${bgMedia}</div><div class="gtop">
+      <section class="gh" style="--c:${g.couleur}"><div class="bg">${g.image ? `<img src="${flou(g)}" alt="">` : ''}</div><div class="gtop">
         <div class="crumbs"><a href="./" data-home>Accueil</a>${I.chev}<a href="?cat=${g.categories[0]}" data-cat="${g.categories[0]}">${esc((catOf(g.categories[0]) || [, 'Jeux'])[1])}</a>${I.chev}<span>${esc(g.titre)}</span></div>
         <div class="glay"><div>
           <div class="stage" id="stage"><div class="launch ${soon ? '' : 'can'}" id="launch">${g.video ? `<video muted loop playsinline autoplay src="${esc(g.video)}" poster="${esc(g.image || '')}"></video>` : bgMedia}
@@ -288,6 +289,7 @@
         if (touchDev && Math.min(innerWidth, innerHeight) < 600) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
         const st = $('#stage');
         st.insertAdjacentHTML('beforeend', `<div class="gload"><div class="spin"></div><b>Chargement de ${esc(g.titre)}</b><small>Le premier lancement peut prendre quelques secondes</small></div><iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`);
+        document.body.classList.add('playing'); $$('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { } });
         const f = $('iframe', st); f.onload = () => { const l = $('#launch'); l && l.remove(); const gl = $('.gload', st); gl && gl.classList.add('out'); setTimeout(() => gl && gl.remove(), 400); f.focus(); };
         if (st.getBoundingClientRect().top < 0 || st.getBoundingClientRect().bottom > innerHeight) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
@@ -305,7 +307,7 @@
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
     else if (p.has('connexion')) { history.replaceState(null, '', location.pathname); setTimeout(() => accountModal(S.jeton ? '' : 'connexion'), 50); }
     const g = JEUX.find(x => x.id === id);
-    document.body.classList.remove('cine');
+    document.body.classList.remove('cine', 'playing');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
     if (g) gamePage(g, play); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
