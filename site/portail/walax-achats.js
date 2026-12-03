@@ -13,11 +13,13 @@
   const API = ORIGIN + '/api/';
   const W = { cfg: null, S: {}, packs: null, monnaie: '', actif: false, last: 0 };
   // français ou anglais selon la langue du navigateur (certains jeux traduisent la page eux-mêmes)
-  const FR = /^fr/i.test(navigator.language || 'fr');
-  const T = FR ? {} : { 'Acheter des': 'Buy', 'Boutique': 'Shop', 'Changer de compte': 'Switch account', 'Nom de joueur': 'Player name', 'Mot de passe': 'Password', 'Connexion': 'Log in', 'Créer un compte': 'Create account',
+  // la langue du jeu (<html lang>) passe avant celle du navigateur, et elle est relue à chaque affichage
+  const isFR = () => /^fr/i.test((document.documentElement.lang || '').trim() || navigator.language || 'fr');
+  let FR = isFR();
+  const T = { 'Acheter des': 'Buy', 'Boutique': 'Shop', 'Changer de compte': 'Switch account', 'Nom de joueur': 'Player name', 'Mot de passe': 'Password', 'Connexion': 'Log in', 'Créer un compte': 'Create account',
     'intro': 'Log in with your Walax Games account (the same as on the website) to buy.', 'offertes': 'free', 'Bientôt': 'Soon', 'Chargement des offres…': 'Loading offers…',
     'secure': 'Secure payment by Stripe. Your {m} arrive in the game a few seconds after payment.', 'merci': 'added. Thank you!', 'Ouverture…': 'Opening…',
-    'reviens': 'Finish the payment in the new tab, then come back here.', 'login1': 'Log in first.', 'gemmes': 'gems', 'runes': 'runes', 'éclats': 'shards' };
+    'reviens': 'Finish the payment in the new tab, then come back here.', 'login1': 'Log in first.', 'gemmes': 'gems', 'runes': 'runes', 'éclats': 'shards', 'oubli': 'Forgot password?' };
   const t = (k, fr) => FR ? fr : (T[k] || fr);
   const mon = m => FR ? m : (T[m] || m);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,7 +111,7 @@
       const d = await api('reclamer?jeu=' + encodeURIComponent(W.cfg.jeu), {});
       const n = d.montant || 0;
       if (n > 0) {
-        const msg = FR ? `+${n.toLocaleString('fr-CA')} ${d.monnaie} ajoutées. Merci !` : `+${n.toLocaleString('en-CA')} ${mon(d.monnaie)} ${T.merci}`; let r;
+        FR = isFR(); const msg = FR ? `Merci ! +${n.toLocaleString('fr-CA')} ${d.monnaie} dans ton jeu.` : `+${n.toLocaleString('en-CA')} ${mon(d.monnaie)} ${T.merci}`; let r;
         try { r = W.cfg.crediter(n, d.monnaie); } catch (e) { console.error(e); }
         if (r === 'recharger') { try { sessionStorage.setItem('wa-msg', msg); } catch (e) { } location.reload(); return n; }
         toast(msg);
@@ -118,12 +120,14 @@
     } catch (e) { return 0; }
   }
   const monNom = () => W.cfg.monnaie || W.monnaie;
-  const nomPack = p => FR && p.nom ? p.nom.replace(/gemmes/i, monNom()) : '';
+  const PACK_EN = [[/^pochette/i, 'Pouch'], [/^sac/i, 'Bag'], [/^coffre/i, 'Chest'], [/^tr[ée]sor/i, 'Treasure'], [/^montagne/i, 'Mountain'], [/^poign[ée]e/i, 'Handful'], [/^caisse/i, 'Crate'], [/^bourse/i, 'Purse']];
+  const nomPack = p => { if (!p.nom) return ''; if (FR) return p.nom.replace(/gemmes/i, monNom()); const e = PACK_EN.find(([r]) => r.test(p.nom)); return e ? e[1] + ' of ' + mon(monNom()) : ''; };
   function render() {
+    FR = isFR();
     const bx = document.querySelector('#wa .bx'); readS(); const M = monNom();
     const acc = W.S.jeton
       ? `<div class="acc"><span class="ic">${ICON.user}</span><b>${esc(W.S.nom)}</b><button class="lk" data-a="out">${t('Changer de compte', 'Changer de compte')}</button></div>`
-      : `<div class="lg"><p>${t('intro', 'Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.')}</p><div class="frm"><input id="wa-n" maxlength="254" placeholder="${FR ? 'Nom de joueur ou courriel' : 'Player name or email'}" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="${t('Mot de passe', 'Mot de passe')}" autocomplete="current-password"><button class="b g" data-a="in">${t('Connexion', 'Connexion')}</button><button class="b" data-a="new">${t('Créer un compte', 'Créer un compte')}</button></div><div class="err" id="wa-e"></div><a class="fg" href="${ORIGIN}/?oubli" target="_blank" rel="noopener">${FR ? 'Mot de passe oublié ?' : 'Forgot your password?'}</a></div>`;
+      : `<div class="lg"><p>${t('intro', 'Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.')}</p><div class="frm"><input id="wa-n" maxlength="254" placeholder="${FR ? 'Nom de joueur ou courriel' : 'Player name or email'}" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="${t('Mot de passe', 'Mot de passe')}" autocomplete="current-password"><button class="b g" data-a="in">${t('Connexion', 'Connexion')}</button><button class="b" data-a="new">${t('Créer un compte', 'Créer un compte')}</button></div><div class="err" id="wa-e"></div><a class="fg" href="${ORIGIN}/?oubli" target="_blank" rel="noopener">${FR ? t('oubli', 'Mot de passe oublié ?') : 'Forgot your password?'}</a></div>`;
     const ent = W.packs ? Object.entries(W.packs) : [];
     const packs = ent.length ? ent.map(([id, p], i) => {
       const tag = i === ent.length - 1 && ent.length > 2 ? `<span class="tg best">${FR ? 'Meilleure valeur' : 'Best value'}</span>` : i === 1 ? `<span class="tg">${FR ? 'Populaire' : 'Popular'}</span>` : '';
@@ -164,8 +168,8 @@
   async function init(cfg) {
     W.cfg = Object.assign({ bouton: true }, cfg);
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    const ov = document.createElement('div'); ov.id = 'wa'; ov.innerHTML = '<div class="bx"></div>'; document.body.appendChild(ov);
-    const tw = document.createElement('div'); tw.id = 'wa-t'; document.body.appendChild(tw);
+    const ov = document.createElement('div'); ov.id = 'wa'; ov.setAttribute('translate', 'no'); ov.innerHTML = '<div class="bx"></div>'; document.body.appendChild(ov);
+    const tw = document.createElement('div'); tw.id = 'wa-t'; tw.setAttribute('translate', 'no'); document.body.appendChild(tw);
     ov.addEventListener('mousedown', e => { if (e.target === ov) fermer(); });
     ov.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); e.stopPropagation(); });
     ov.addEventListener('click', e => {
@@ -175,8 +179,8 @@
       if (k === 'x') fermer(); else if (k === 'in') login(false); else if (k === 'new') login(true); else if (k === 'out') { W.S = {}; saveS(); render(); }
     });
     if (W.cfg.bouton) {
-      const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || 'gemmes') + '</span>'; b.onclick = ouvrir; document.body.appendChild(b);
-      setInterval(() => b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())), 400);
+      const b = document.createElement('button'); b.id = 'wa-btn'; b.setAttribute('translate', 'no'); b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || 'gemmes') + '</span>'; b.onclick = ouvrir; document.body.appendChild(b);
+      setInterval(() => { const L = isFR(); if (L !== b.__fr) { b.__fr = FR = L; b.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || W.monnaie || 'gemmes'); } b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())); }, 400);
     }
     // on ne vérifie au retour sur l'onglet que si un paiement a été lancé (moins de requêtes au serveur)
     addEventListener('focus', () => { if (W.attente && Date.now() - W.attente < 30 * 60e3 && Date.now() - W.last > 4000) reclamer(); });

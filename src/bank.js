@@ -17,15 +17,15 @@ export const JEUX = {
   valhook: { monnaie: 'runes', packs: PACKS },
   concierge: { monnaie: 'gemmes', packs: {
     p1: { runes: 120, bonus: 0, cents: 499, nom: 'Poignée de gemmes' },
-    p2: { runes: 240, bonus: 20, cents: 999, nom: 'Sac de gemmes' },
-    p3: { runes: 480, bonus: 80, cents: 1999, nom: 'Coffre de gemmes' },
+    p2: { runes: 240, bonus: 20, cents: 999, nom: "Sac d'éclats" },
+    p3: { runes: 480, bonus: 80, cents: 1999, nom: "Coffre d'éclats" },
     p4: { runes: 1200, bonus: 300, cents: 4999, nom: 'Trésor du concierge' } } },
-  voxide: { monnaie: 'gemmes', packs: {
-    p1: { runes: 500, bonus: 0, cents: 599, nom: 'Pochette de gemmes' },
-    p2: { runes: 1000, bonus: 0, cents: 1099, nom: 'Sac de gemmes' },
-    p3: { runes: 2800, bonus: 0, cents: 2699, nom: 'Coffre de gemmes' },
-    p4: { runes: 5000, bonus: 0, cents: 4299, nom: 'Trésor de gemmes' },
-    p5: { runes: 13500, bonus: 0, cents: 10499, nom: 'Montagne de gemmes' } } },
+  voxide: { monnaie: 'éclats', packs: {
+    p1: { runes: 500, bonus: 0, cents: 599, nom: "Pochette d'éclats" },
+    p2: { runes: 1000, bonus: 0, cents: 1099, nom: "Sac d'éclats" },
+    p3: { runes: 2800, bonus: 0, cents: 2699, nom: "Coffre d'éclats" },
+    p4: { runes: 5000, bonus: 0, cents: 4299, nom: "Trésor d'éclats" },
+    p5: { runes: 13500, bonus: 0, cents: 10499, nom: "Montagne d'éclats" } } },
   yeet: { monnaie: 'gemmes', packs: {
     p1: { runes: 500, bonus: 0, cents: 499, nom: 'Colis de gemmes' },
     p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
