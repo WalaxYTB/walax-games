@@ -1,0 +1,15 @@
+WALAX GAMES — ton site de jeux
+==============================
+
+METTRE EN LIGNE A LA MAIN (si tu n'utilises pas GitHub)
+  Ouvre l'invite de commandes dans ce dossier (celui qui contient wrangler.toml) et tape :
+      npx wrangler deploy
+  Ou double-clique sur DEPLOYER.bat
+
+AJOUTER / METTRE A JOUR UN JEU A LA MAIN
+  1. Mets le dossier du jeu dans site\jeux\<nom-du-jeu>\  (avec son index.html)
+  2. Ajoute ou modifie sa fiche dans site\jeux.json
+  3. Mets une image de couverture dans site\img\<nom-du-jeu>.jpg
+  4. Double-clique sur DEPLOYER.bat
+
+AVEC GITHUB (recommandé) : chaque modification se publie toute seule, rien à taper.

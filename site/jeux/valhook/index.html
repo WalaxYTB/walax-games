@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="google-adsense-account" content="ca-pub-6588358316206641">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VALHOOK</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/ui2.css">
+</head>
+<body>
+<div id="game"></div>
+<div id="vignette"></div>
+<div id="hurt"></div>
+<div id="flash"></div>
+<div id="dmg-layer"></div>
+
+<!-- CHARGEMENT -->
+<div id="loading" class="screen show">
+  <div class="logo big">VALHOOK</div>
+  <div class="subtitle">Le grappin des dieux</div>
+  <div class="loadbar"><div id="loadfill"></div></div>
+  <div id="loadtxt">Chargement du fjord…</div>
+</div>
+
+<!-- MENU PRINCIPAL -->
+<div id="menu" class="screen">
+  <div class="menu-left">
+    <div class="logo">VALHOOK</div>
+    <div class="subtitle">Saison 1 · L'Éveil des Draugr</div>
+    <nav class="mainnav">
+      <button class="mbtn primary" data-go="slots"><span>Jouer</span><i>4 emplacements de sauvegarde</i></button>
+      <button class="mbtn" data-go="online"><span>En ligne</span><i id="m-online">Joue avec tes amis</i></button>
+      <button class="mbtn" data-go="pass"><span>Passe de combat</span><i id="m-pass">Palier 1</i></button>
+      <button class="mbtn" data-go="shop"><span>Boutique</span><i>Coffres et butin</i></button>
+      <button class="mbtn" data-go="locker"><span>Casier</span><i>Skins et apparence</i></button>
+      <button class="mbtn" data-go="settings"><span>Paramètres</span><i>Graphismes, audio, commandes</i></button>
+      <button class="mbtn" data-go="credits"><span>Crédits</span><i></i></button>
+    </nav>
+  </div>
+  <div class="profile-chip">
+    <div class="pc-lvl" id="m-lvl">1</div>
+    <div><b id="m-name">Viking</b><div class="xpbar"><div id="m-xp"></div></div></div>
+    <div class="cur rune" id="m-runes">0</div>
+  </div>
+  <button id="daily" class="daily">Récompense du jour</button>
+  <div class="ver">v0.1 · pack Low Poly Viking World</div>
+</div>
+
+<!-- SLOTS -->
+<div id="slots" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Choisis ta saga</h2></div>
+  <div id="slotgrid" class="slotgrid"></div>
+</div>
+
+<!-- PARAMÈTRES -->
+<div id="settings" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Paramètres</h2></div>
+  <div class="tabs" id="settabs"></div>
+  <div class="setbody" id="setbody"></div>
+  <div class="setfoot"><button class="btn ghost" id="set-reset">Réinitialiser cet onglet</button><button class="btn gold" id="set-apply">Appliquer</button></div>
+</div>
+
+<!-- PASSE -->
+<div id="pass" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Passe de combat <small>Saison 1 · L'Éveil des Draugr</small></h2><div class="cur rune" id="p-runes">0</div></div>
+  <div class="passtop">
+    <div class="pmedal"><small>Palier</small><b id="p-tier">1</b></div>
+    <div class="passtier"><div class="pt-title">Saison 1 · L'Éveil des Draugr</div><div class="xpbar wide"><div id="p-xp"></div></div><div class="pt-sub"><small id="p-xptxt"></small><small id="p-claim" class="pt-claim"></small></div></div>
+    <div class="pnext" id="p-next"></div>
+    <div class="pprem" id="p-prem"><div><b>Passe Premium</b><small>50 récompenses en plus : skins exclusifs, coffres et runes</small></div><button class="btn gold big" id="p-buy">Débloquer</button><div class="pp-owned">Premium actif</div></div>
+  </div>
+  <div class="pbar2"><div class="pdots" id="p-dots"></div><button class="btn gold" id="p-claimall"></button></div>
+  <div class="passlanes"><div class="lane-lbl"><span>Gratuit</span><span class="prem">Premium</span></div><button class="parr l">‹</button><div class="passtrack" id="passtrack"></div><button class="parr r">›</button></div>
+  <div class="pxp"><b>Gagner de l'XP</b><span>Chaque prise (plus elle est rare, plus ça rapporte)</span><span>Monstres et draugr</span><span>Boss des mers</span><span>Quêtes</span><span>Ventes au marché</span></div>
+</div>
+
+<!-- BOUTIQUE -->
+<div id="shop" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Boutique</h2><div class="cur rune" id="s-runes">0</div></div>
+  <div class="tabs" id="shoptabs"><button class="tab on" data-t="coffres">Coffres</button><button class="tab" data-t="jour">Offres du jour</button><button class="tab" data-t="runes">Runes</button></div>
+  <div id="shopbody"></div>
+</div>
+
+<!-- CASIER -->
+<div id="locker" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Casier</h2></div>
+  <div class="tabs" id="lockertabs"></div>
+  <div id="lockerbody" class="skingrid"></div>
+</div>
+
+<!-- CRÉDITS -->
+<div id="online" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>En ligne</h2></div>
+  <div class="onl" id="onl"></div>
+</div>
+<div id="credits" class="screen sub">
+  <div class="subhead"><button class="back">‹ Retour</button><h2>Crédits</h2></div>
+  <div class="credits">
+    <h3>VALHOOK</h3><p>Un jeu de Cédrik Roy</p>
+    <h3>Modèles 3D</h3><p>Pack « Low Poly Viking World » (pack 13)</p>
+    <h3>Inspiration</h3><p>How to Fish</p>
+    <h3>Moteur</h3><p>three.js</p>
+  </div>
+</div>
+
+<!-- OUVERTURE DE COFFRE -->
+<div id="chestopen" class="screen">
+  <div class="co-title" id="co-title">Coffre</div>
+  <div class="roulette"><div class="ro-strip" id="ro-strip"></div><div class="ro-mark"></div></div>
+  <div class="co-result" id="co-result"></div>
+  <button class="btn gold" id="co-ok">Récupérer</button>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="h-tl">
+    <div class="lvlbox"><div class="pc-lvl" id="h-lvl">1</div><div><div class="xpbar"><div id="h-xp"></div></div><small id="h-pass">Passe · palier 1</small></div></div>
+    <div id="buffs"></div>
+  </div>
+  <div class="h-tr">
+    <div class="zone" id="h-zone">Fjord du Village</div>
+    <div class="prod" id="h-prod">+0 /s</div>
+    <div class="raidt" id="h-raid"></div>
+    <div class="clock" id="h-clock"></div>
+    <div class="h-online" id="h-online"></div>
+  </div>
+  <div id="chatlog"></div>
+  <div id="chatin"><b>Chat</b><input maxlength="140" placeholder="Écris ton message, Entrée pour envoyer"></div>
+  <div id="plist"></div>
+  <div class="h-bl">
+    <div class="gold"><span class="coin"></span><b id="h-gold">0</b></div><div class="h-team" id="h-team" style="display:none"></div>
+    <div class="cur rune small" id="h-runes">0</div>
+    <div class="hp"><div id="h-hp"></div><span id="h-hptxt">100</span></div>
+    <div class="surv" id="survbars"><div class="sb hunger"><i class="sbi" data-si="hunger"></i><div><b id="s-hun"></b></div></div><div class="sb warm"><i class="sbi" data-si="warmth"></i><div><b id="s-war"></b></div></div><div class="sb stam"><i class="sbi" data-si="stamina"></i><div><b id="s-sta"></b></div></div></div>
+  </div>
+  <div class="hotbar" id="hotbar"></div>
+    <div class="insphint" id="insphint">Inspecter [F]</div>
+  <div class="inspname" id="inspname"></div>
+  <div class="tuto" id="tuto"><div class="tu-step" id="tu-step"></div><div class="tu-txt" id="tu-txt"></div><div class="tu-skip">Échap → Passer le tutoriel</div></div>
+  <div class="shoot" id="shoot"><b>TIRE DESSUS !</b><span>[3] Arc · [4] Lance · [2] Hache</span></div>
+  <div class="bagbtn" id="bagbtn"><b>[B]</b><span id="h-bag">0/12</span></div>
+  <div class="cross" id="cross"></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="struggle" id="struggle">
+    <div class="st-name" id="st-name">Hareng</div>
+    <div class="st-bar red"><div id="st-hp"></div></div>
+    <div class="st-bar white"><div id="st-ten"></div><span class="st-danger"></span></div>
+    <div class="st-pull" id="st-pull"></div>
+    <div class="st-help">Maintiens <b>clic gauche</b> pour remonter · <b>A/D</b> contre la traction · relâche si la corde chauffe</div>
+  </div>
+  <div class="charge" id="charge"><div id="chargefill"></div></div>
+  <div id="bite">!</div>
+  <div id="trick"></div>
+  <div id="toasts"></div>
+  <div id="respops"></div>
+  <div class="keyhint" id="keyhint">[B] Inventaire · [I] Personnage et artisanat · [J] Quêtes · [G] Feu de camp</div>
+  <div class="bossbar" id="bossbar"><div class="bb-name" id="bb-name">LE KRAKEN</div><div class="bb-bar"><div id="bb-fill"></div></div><div class="bb-time" id="bb-time"></div></div>
+  <div class="banner" id="banner"></div>
+  <div class="catchcard" id="catchcard"></div>
+  <div class="fps" id="fps"></div>
+  <div class="boathud" id="boathud"><div class="bh-speed"><b id="bh-kn">0</b><small>nœuds</small></div><div class="bh-bar"><div id="bh-thr"></div></div><div class="bh-help">Z/W avancer · S reculer · A/D barre · Maj voile pleine · E jeter l'ancre</div></div>
+  <div class="compass" id="compass"><div class="cp-strip" id="cp-strip"></div><div class="cp-mark"></div><div class="cp-near" id="cp-near"></div></div>
+</div>
+
+<!-- PANNEAU EN JEU -->
+<div id="panel" class="screen"><div class="pwin"><button class="pclose" data-si="close"></button><div id="pcontent"></div></div></div>
+
+<!-- PAUSE -->
+<div id="pause" class="screen">
+  <div class="pausebox">
+    <div class="logo small">VALHOOK</div><div class="pause-k">Partie en pause</div>
+    <button class="mbtn primary" id="pa-resume"><span>Reprendre</span></button>
+    <button class="mbtn" id="pa-bag"><span>Sac et collection</span></button>
+    <button class="mbtn" id="pa-pass"><span>Passe de combat</span></button>
+    <button class="mbtn" id="pa-shop"><span>Boutique</span></button>
+    <button class="mbtn" id="pa-locker"><span>Casier</span></button>
+    <button class="mbtn" id="pa-settings"><span>Paramètres</span></button>
+    <button class="mbtn" id="pa-save"><span>Sauvegarder</span></button>
+    <button class="mbtn" id="pa-tuto"><span>Passer le tutoriel</span></button>
+    <button class="mbtn" id="pa-home"><span>Retour au village</span></button>
+    <button class="mbtn" id="pa-quit"><span>Menu principal</span></button>
+  </div>
+</div>
+
+<!-- MORT -->
+<div id="death" class="screen"><div class="deathbox"><h1>Tu es tombé…</h1><p>Le Valhalla devra attendre.</p><button class="btn gold" id="respawn">Se relever</button></div></div>
+
+<!-- MODALE -->
+<div id="modal" class="screen"><div class="mwin"><h3 id="mo-title"></h3><div id="mo-body"></div><div class="mo-btns" id="mo-btns"></div></div></div>
+
+<div id="clickstart">Clique pour jouer</div>
+<div id="unlock"><div class="ul-rays"></div><div class="ul-rays r2"></div><div class="ul-flare"></div>
+  <div class="ul-box"><div class="ul-kind" id="ul-kind">Vous avez déverrouillé</div><div class="ul-icon" id="ul-icon"></div><div class="ul-title" id="ul-title"></div><div class="ul-sub" id="ul-sub"></div><div class="ul-cont" id="ul-cont">Clique pour continuer</div></div>
+  <div class="ul-conf" id="ul-conf"></div></div>
+
+<!-- Pubs (site web) : mets ici ton ID AdSense, ex. ca-pub-1234567890123456. VALHOOK_ADS_TEST = true pour des pubs de test. -->
+<script>window.VALHOOK_ADS = "ca-pub-6588358316206641"; window.VALHOOK_ADS_TEST = false;
+  /* Petite bannière du bas : ID du « bloc d'annonces » créé dans AdSense (Annonces > Par bloc d'annonces > Display), ex. "1234567890" */
+  window.VALHOOK_ADS_BANNER = "";</script>
+<script type="importmap">{ "imports": { "three": "./js/three.module.min.js" } }</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

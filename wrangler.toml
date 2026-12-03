@@ -1,0 +1,26 @@
+name = "valhook"
+main = "src/worker.js"
+compatibility_date = "2025-06-01"
+
+# Le jeu (HTML, JS, modèles 3D) est servi depuis ce dossier
+[assets]
+directory = "./site"
+binding = "ASSETS"
+
+# Une salle multijoueur = un Durable Object
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "BANK"
+class_name = "Bank"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+# Comptes joueurs + achats (base SQLite gratuite intégrée)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Bank"]
