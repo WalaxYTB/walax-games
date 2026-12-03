@@ -291,3 +291,7 @@ body.playing .gh .bg{display:none}
 .btn.ghost{background:rgba(30,32,46,.92)}
 .panel{background:rgba(18,20,31,.97)}
 .gload{background:rgba(7,8,13,.94)}
+/* ---- anti-gel 2 : empêcher Chrome de passer les vidéos en « superposition matérielle » ----
+   Sur certaines cartes NVIDIA récentes, une vidéo en superposition qui s'arrête ou disparaît fige l'affichage
+   jusqu'à un Alt+Tab. Une opacité à peine inférieure à 1 garde la vidéo dans le rendu normal de la page. */
+video{opacity:.999}
