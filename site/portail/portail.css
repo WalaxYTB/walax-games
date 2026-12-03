@@ -270,3 +270,5 @@ body.cine .gh .bg{opacity:.15}
 .psec .pv{margin:0 0 10px;color:#fff;font-weight:600}.psec .warn{margin:0 0 10px;color:#ffb020;font-size:13.5px}
 .prow{display:flex;gap:8px;flex-wrap:wrap}.prow input{flex:1;min-width:140px;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:#fff;font:500 14.5px Rubik;outline:0}.prow input:focus{border-color:#ff6a8f}
 .btn.sm{height:44px;padding:0 16px;font-size:14px}
+.about p+p{margin-top:12px}.glink{display:inline-flex;margin-top:6px;color:#ff8aa6;font-weight:700}
+.seo{border-top:1px solid var(--line);padding:48px 28px 8px}.seoin{max-width:900px;margin:0 auto}.seo h2{margin:0 0 12px;font:800 22px Rubik}.seo p{color:var(--mut);line-height:1.7;margin:0 0 12px}.seo a{color:#ff8aa6}

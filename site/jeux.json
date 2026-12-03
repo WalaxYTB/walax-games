@@ -31,7 +31,12 @@
         "PC (Steam)",
         "iPhone"
       ],
-      "trailer": "video/voxide-trailer.mp4"
+      "trailer": "video/voxide-trailer.mp4",
+      "long": [
+        "VOXIDE est un jeu de tir à la première personne dans un univers en blocs, pensé pour des parties rapides et nerveuses directement dans le navigateur. En mode Zombies, tu survis à des vagues de plus en plus difficiles, seul ou jusqu'à 4 joueurs en coopération : améliore tes armes à la forge, découvre les secrets de chaque carte et prépare-toi, car un boss apparaît toutes les dix vagues.",
+        "En multijoueur, affronte d'autres joueurs sur une vingtaine de cartes en match à mort en équipe, en Domination ou en Capture du drapeau. Le mode classé te fait monter de division à chaque victoire, et les tournois récompensent les meilleurs. En Battle Royale, saute sur la carte, ramasse ton équipement et sois le dernier debout pendant que la zone se referme, en solo, en duo ou en trio.",
+        "Plus de 800 cosmétiques sont à débloquer avec le passe de combat, les caisses, les défis et la boutique du jour : skins, camouflages, couteaux, parachutes et émotes."
+      ]
     },
     {
       "id": "valhook",
@@ -60,6 +65,10 @@
       "plateformes": [
         "Navigateur",
         "PC"
+      ],
+      "long": [
+        "VALHOOK est un jeu d'aventure viking à la première personne. Tu débarques sur un fjord sans rien, tu fabriques tes premiers outils et tu pars pêcher des créatures de plus en plus étranges, jusqu'aux monstres légendaires des profondeurs.",
+        "Chaque prise peut être lancée dans les airs pour des trick shots spectaculaires, revendue ou utilisée pour agrandir ton village. Bâtis ta ville quartier par quartier, prépare-toi à affronter le Kraken et descends explorer les Abysses. Le jeu se joue seul ou en ligne avec tes amis, jusqu'à 32 joueurs."
       ]
     },
     {
@@ -88,6 +97,10 @@
       ],
       "plateformes": [
         "Navigateur"
+      ],
+      "long": [
+        "Le Concierge est un jeu d'infiltration en coopération dans un immeuble de quartier, les Jardins Bellevue. Ton but : accomplir tes missions dans les appartements et les couloirs sans te faire attraper par le concierge, qui surveille tout et n'aime pas les visiteurs.",
+        "Cache-toi dans les placards, crée des diversions, travaille en équipe pour l'attirer ailleurs pendant qu'un ami fouille. Le jeu se joue seul ou jusqu'à 4 joueurs en ligne, avec un passe de combat, des succès et des tenues à débloquer. Parfait pour des parties pleines de fous rires entre amis."
       ]
     },
     {
@@ -116,6 +129,10 @@
       ],
       "plateformes": [
         "Navigateur"
+      ],
+      "long": [
+        "Yeet Express est un jeu de livraison complètement chaotique. Ton travail : livrer les colis de toute la ville, à pied, en lançant les paquets aussi loin que possible, ou au volant du camion de livraison.",
+        "Attention aux voleurs qui essaient de te prendre ta cargaison : défends tes colis avec un arsenal improbable. Quêtes, casino, garage, passe de combat et cosmétiques à débloquer, en solo ou en coopération en ligne avec tes amis."
       ]
     },
     {
@@ -145,6 +162,10 @@
       "plateformes": [
         "Navigateur",
         "PC"
+      ],
+      "long": [
+        "SIGNAL 13 est un jeu d'horreur en coopération pour 1 à 4 joueurs. Ton équipe descend dans des lieux abandonnés, une ferme, une abbaye, un hôpital ou une usine, pour récupérer assez de butin et atteindre le quota avant de ressortir vivante.",
+        "Dans le noir, des créatures rôdent et elles t'entendent : le chat vocal de proximité fait partie du jeu, alors parle trop fort et elles viendront te chercher. Lampe de poche, terminal d'équipe et coordination sont tes meilleures armes. Chaque expédition est différente."
       ]
     }
   ]

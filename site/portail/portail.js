@@ -274,7 +274,7 @@
           <div class="fact"><span class="fi">${I.clock}</span><div><small>Statut</small><b>${soon ? 'Bientôt disponible' : 'Jouable maintenant'}</b></div></div>
           <div class="fact"><span class="fi">${I.devices}</span><div><small>Plateformes</small><div class="plats">${(g.plateformes || ['Navigateur']).map(p => `<span>${esc(p)}</span>`).join('')}</div></div></div>
         </div></div>${adSlot(C.blocCote, 360, 300)}</aside></div></div></section>
-      <div class="gbody"><div class="about"><h2>À propos du jeu</h2><p>${esc(g.description)}</p>
+      <div class="gbody"><div class="about"><h2>À propos de ${esc(g.titre)}</h2>${(g.long || [g.description]).map(t => `<p>${esc(t)}</p>`).join('')}${g.id === 'voxide' ? `<p><a class="glink" href="guides/voxide">Lire le guide complet de VOXIDE : modes, contrôles et astuces</a></p>` : ''}
         ${g.modes ? `<div class="modes">${g.modes.map(m => `<div class="mode" style="--c:${g.couleur}"><i></i>${esc(m)}</div>`).join('')}</div>` : ''}
         ${g.controles ? `<div class="ctl">${I.keys}<span>${esc(g.controles)}</span></div>` : ''}${adSlot(C.blocBanniere, 728, 90)}</div><div></div></div>
       <div class="wrap"><section class="sec"><div class="sh"><h2>Tu aimeras aussi</h2></div><div class="rail">${others.map(card).join('')}</div></section></div>`;
