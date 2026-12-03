@@ -20,6 +20,11 @@ export const JEUX = {
     p2: { runes: 240, bonus: 20, cents: 999, nom: 'Sac de gemmes' },
     p3: { runes: 480, bonus: 80, cents: 1999, nom: 'Coffre de gemmes' },
     p4: { runes: 1200, bonus: 300, cents: 4999, nom: 'Trésor du concierge' } } },
+  voxide: { monnaie: 'gemmes', packs: {
+    p1: { runes: 500, bonus: 0, cents: 499, nom: 'Chargeur de gemmes' },
+    p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
+    p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Arsenal de gemmes' },
+    p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Bunker de gemmes' } } },
   yeet: { monnaie: 'gemmes', packs: {
     p1: { runes: 500, bonus: 0, cents: 499, nom: 'Colis de gemmes' },
     p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
@@ -110,7 +115,7 @@ export class Bank extends DurableObject {
         const f = new URLSearchParams({
           mode: 'payment', 'success_url': back + (back.includes('?') ? '&' : '?') + 'achat=ok', 'cancel_url': back + (back.includes('?') ? '&' : '?') + 'achat=annule',
           'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': CURRENCY, 'line_items[0][price_data][unit_amount]': String(pack.cents),
-          'line_items[0][price_data][product_data][name]': `${pack.nom} — ${pack.runes + pack.bonus} ${JEUX[j].monnaie} (${j === 'valhook' ? 'VALHOOK' : j === 'yeet' ? 'Yeet Express' : 'Le Concierge'})`,
+          'line_items[0][price_data][product_data][name]': `${pack.nom} — ${pack.runes + pack.bonus} ${JEUX[j].monnaie} (${({ valhook: 'VALHOOK', yeet: 'Yeet Express', concierge: 'Le Concierge', voxide: 'VOXIDE' })[j] || j})`,
           'metadata[nom]': nom, 'metadata[pack]': b.pack, 'metadata[jeu]': j, 'client_reference_id': nom,
         });
         const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + this.env.STRIPE_SECRET, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });

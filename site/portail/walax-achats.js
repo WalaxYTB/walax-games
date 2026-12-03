@@ -10,6 +10,14 @@
   const ORIGIN = /walaxgames\.com$|workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? '' : 'https://walaxgames.com';
   const API = ORIGIN + '/api/';
   const W = { cfg: null, S: {}, packs: null, monnaie: '', actif: false, last: 0 };
+  // français ou anglais selon la langue du navigateur (certains jeux traduisent la page eux-mêmes)
+  const FR = /^fr/i.test(navigator.language || 'fr');
+  const T = FR ? {} : { 'Acheter des': 'Buy', 'Boutique': 'Shop', 'Changer de compte': 'Switch account', 'Nom de joueur': 'Player name', 'Mot de passe': 'Password', 'Connexion': 'Log in', 'Créer un compte': 'Create account',
+    'intro': 'Log in with your Walax Games account (the same as on the website) to buy.', 'offertes': 'free', 'Bientôt': 'Soon', 'Chargement des offres…': 'Loading offers…',
+    'secure': 'Secure payment by Stripe. Your {m} arrive in the game a few seconds after payment.', 'merci': 'added. Thank you!', 'Ouverture…': 'Opening…',
+    'reviens': 'Finish the payment in the new tab, then come back here.', 'login1': 'Log in first.', 'gemmes': 'gems', 'runes': 'runes' };
+  const t = (k, fr) => FR ? fr : (T[k] || fr);
+  const mon = m => FR ? m : (T[m] || m);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = {
     gem: '<svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l3 6 3-6M12 9v12"/></svg>',
@@ -53,7 +61,7 @@
     const r = await fetch(API + path, { method: method || (body ? 'POST' : 'GET'), headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
     const d = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 401 && path.startsWith('reclamer')) { W.S = {}; saveS(); } throw new Error(d.erreur || 'Erreur ' + r.status); } return d;
   }
-  let tt; function toast(m) { const t = document.getElementById('wa-t'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); }
+  let tt; function toast(m) { const el = document.getElementById('wa-t'); el.textContent = m; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 3200); }
   const prix = c => (c / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' });
 
   async function reclamer() {
@@ -62,7 +70,7 @@
       const d = await api('reclamer?jeu=' + encodeURIComponent(W.cfg.jeu), {});
       const n = d.montant || 0;
       if (n > 0) {
-        const msg = `+${n.toLocaleString('fr-CA')} ${d.monnaie} ajoutées. Merci !`; let r;
+        const msg = FR ? `+${n.toLocaleString('fr-CA')} ${d.monnaie} ajoutées. Merci !` : `+${n.toLocaleString('en-CA')} ${mon(d.monnaie)} ${T.merci}`; let r;
         try { r = W.cfg.crediter(n, d.monnaie); } catch (e) { console.error(e); }
         if (r === 'recharger') { try { sessionStorage.setItem('wa-msg', msg); } catch (e) { } location.reload(); return n; }
         toast(msg);
@@ -73,10 +81,10 @@
   function render() {
     const bx = document.querySelector('#wa .bx'); readS();
     const acc = W.S.jeton
-      ? `<div class="acc"><span class="ic">${ICON.user}</span><b>${esc(W.S.nom)}</b><button class="lk" data-a="out">Changer de compte</button></div>`
-      : `<p>Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.</p><div class="frm"><input id="wa-n" maxlength="20" placeholder="Nom de joueur" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="Mot de passe" autocomplete="current-password"><button class="b g" data-a="in">Connexion</button><button class="b" data-a="new">Créer un compte</button></div><div class="err" id="wa-e"></div>`;
-    const packs = W.packs ? Object.entries(W.packs).map(([id, p], i) => `<div class="p">${p.bonus ? `<span class="bn">+${p.bonus.toLocaleString('fr-CA')} offertes</span>` : ''}<div class="i">${PACK_IC[i] || PACK_IC[0]}</div><div class="n">${(p.runes + p.bonus).toLocaleString('fr-CA')}</div><div class="m">${esc(W.monnaie)}</div><button class="b" data-p="${id}" ${W.actif ? '' : 'disabled'}>${W.actif ? prix(p.cents) : 'Bientôt'}</button></div>`).join('') : '<p>Chargement des offres…</p>';
-    bx.innerHTML = `<button class="x" data-a="x">${ICON.x}</button><h2>Boutique ${esc(W.monnaie)}</h2>${acc}<div class="pk">${packs}</div><div class="sec">${ICON.lock} Paiement sécurisé par Stripe. Tes ${esc(W.monnaie)} arrivent dans le jeu quelques secondes après le paiement.</div>`;
+      ? `<div class="acc"><span class="ic">${ICON.user}</span><b>${esc(W.S.nom)}</b><button class="lk" data-a="out">${t('Changer de compte', 'Changer de compte')}</button></div>`
+      : `<p>${t('intro', 'Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.')}</p><div class="frm"><input id="wa-n" maxlength="20" placeholder="${t('Nom de joueur', 'Nom de joueur')}" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="${t('Mot de passe', 'Mot de passe')}" autocomplete="current-password"><button class="b g" data-a="in">${t('Connexion', 'Connexion')}</button><button class="b" data-a="new">${t('Créer un compte', 'Créer un compte')}</button></div><div class="err" id="wa-e"></div>`;
+    const packs = W.packs ? Object.entries(W.packs).map(([id, p], i) => `<div class="p">${p.bonus ? `<span class="bn">+${p.bonus.toLocaleString('fr-CA')} ${t('offertes', 'offertes')}</span>` : ''}<div class="i">${PACK_IC[i] || PACK_IC[0]}</div><div class="n">${(p.runes + p.bonus).toLocaleString('fr-CA')}</div><div class="m">${esc(mon(W.monnaie))}</div><button class="b" data-p="${id}" ${W.actif ? '' : 'disabled'}>${W.actif ? prix(p.cents) : t('Bientôt', 'Bientôt')}</button></div>`).join('') : `<p>${t('Chargement des offres…', 'Chargement des offres…')}</p>`;
+    bx.innerHTML = `<button class="x" data-a="x">${ICON.x}</button><h2>${FR ? 'Boutique ' + esc(W.monnaie) : esc(mon(W.monnaie)).replace(/^./, c => c.toUpperCase()) + ' shop'}</h2>${acc}<div class="pk">${packs}</div><div class="sec">${ICON.lock} ${FR ? `Paiement sécurisé par Stripe. Tes ${esc(W.monnaie)} arrivent dans le jeu quelques secondes après le paiement.` : T.secure.replace('{m}', esc(mon(W.monnaie)))}</div>`;
     ['wa-n', 'wa-p'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('keydown', ev => ev.stopPropagation()); });
   }
   async function login(create) {
@@ -85,14 +93,14 @@
     catch (err) { e.textContent = err.message; }
   }
   async function acheter(pack, btn) {
-    readS(); if (!W.S.jeton) { const e = document.getElementById('wa-e'); if (e) e.textContent = "Connecte-toi d'abord."; return; }
+    readS(); if (!W.S.jeton) { const e = document.getElementById('wa-e'); if (e) e.textContent = t('login1', "Connecte-toi d'abord."); return; }
     // fenêtre ouverte tout de suite (sinon le navigateur bloque la fenêtre de paiement)
-    const win = window.open('', '_blank'); btn.disabled = true; btn.textContent = 'Ouverture…';
+    const win = window.open('', '_blank'); btn.disabled = true; btn.textContent = t('Ouverture…', 'Ouverture…');
     try {
       const retour = location.origin + location.pathname;
       const d = await api('acheter', { jeu: W.cfg.jeu, pack, retour });
       if (win) win.location.href = d.url; else location.href = d.url;
-      toast('Termine le paiement dans le nouvel onglet, puis reviens ici.');
+      toast(t('reviens', 'Termine le paiement dans le nouvel onglet, puis reviens ici.'));
     } catch (e) { if (win) win.close(); toast(e.message); }
     setTimeout(render, 1500);
   }
@@ -103,7 +111,7 @@
     W.cfg = Object.assign({ bouton: true }, cfg);
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const ov = document.createElement('div'); ov.id = 'wa'; ov.innerHTML = '<div class="bx"></div>'; document.body.appendChild(ov);
-    const t = document.createElement('div'); t.id = 'wa-t'; document.body.appendChild(t);
+    const tw = document.createElement('div'); tw.id = 'wa-t'; document.body.appendChild(tw);
     ov.addEventListener('mousedown', e => { if (e.target === ov) fermer(); });
     ov.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); e.stopPropagation(); });
     ov.addEventListener('click', e => {
@@ -113,12 +121,12 @@
       if (k === 'x') fermer(); else if (k === 'in') login(false); else if (k === 'new') login(true); else if (k === 'out') { W.S = {}; saveS(); render(); }
     });
     if (W.cfg.bouton) {
-      const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>Acheter des ' + 'gemmes</span>'; b.onclick = ouvrir; document.body.appendChild(b);
+      const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' gemmes</span>'; b.onclick = ouvrir; document.body.appendChild(b);
       setInterval(() => b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())), 400);
     }
     addEventListener('focus', () => { if (Date.now() - W.last > 4000) reclamer(); });
     addEventListener('storage', e => { if (e.key === KEY) { readS(); if (ov.classList.contains('on')) render(); } });
-    try { const d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = 'Acheter des ' + d.monnaie; } catch (e) { }
+    try { const d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(d.monnaie); } catch (e) { }
     try { const m = sessionStorage.getItem('wa-msg'); if (m) { sessionStorage.removeItem('wa-msg'); setTimeout(() => toast(m), 800); } } catch (e) { }
     setTimeout(reclamer, 1200);
   }
