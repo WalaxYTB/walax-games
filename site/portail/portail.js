@@ -164,7 +164,7 @@
   const isSoon = g => g.statut === 'bientot';
   const genreTxt = g => g.genre || (catOf(g.categories[0]) || [, ''])[1];
   const badges = g => `<div class="badges">${isSoon(g) ? '<span class="bd soon">Bientôt</span>' : g.nouveau ? '<span class="bd new">Nouveau</span>' : ''}${g.multijoueur ? `<span class="bd r">${I.users} En ligne</span>` : ''}</div>`;
-  const AUTOVIDEO = false;   // vidéos automatiques coupées : elles figeaient l'affichage chez certains (Chrome + NVIDIA récente)
+  const AUTOVIDEO = true;   // mettre à false si les vidéos automatiques refont figer l'affichage (bug de pilote NVIDIA réglé par la mise à jour)
   const media = g => (g.image ? `<img src="${esc(g.image)}" alt="${esc(g.titre)}" loading="lazy">` : '') + (AUTOVIDEO && g.video ? `<video muted loop playsinline preload="none" src="${esc(vid(g, g.video))}"></video><span class="vtag">${I.play} Aperçu</span>` : '');
   const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : 'live'}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}${isSoon(g) ? '' : `<span class="cplay">${I.play} Jouer</span>`}</div>
     <div class="ci"><div class="t"><b>${esc(g.titre)}</b><span class="g">${esc(genreTxt(g))}</span></div><small>${esc(g.accroche)}</small>
