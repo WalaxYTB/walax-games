@@ -126,8 +126,9 @@
 
   // ---------- navigation ----------
   function renderNav(active) {
-    $('#nav').innerHTML = `<button data-c="" class="${!active ? 'on' : ''}">Accueil</button>` + CATS.filter(c => JEUX.some(g => g.categories.includes(c[0]))).map(c => `<button data-c="${c[0]}" class="${active === c[0] ? 'on' : ''}">${c[1]}</button>`).join('');
-    $$('#nav button').forEach(b => b.onclick = () => go(b.dataset.c ? { cat: b.dataset.c } : {}));
+    const live = JEUX.filter(g => !isSoon(g));
+    $('#nav').innerHTML = `<button data-n="home" class="${active === 'home' ? 'on' : ''}">Accueil</button>` + live.map(g => `<button data-n="${g.id}" class="${active === g.id ? 'on' : ''}">Jouer à ${esc(g.titre)}</button>`).join('') + (JEUX.some(isSoon) ? `<button data-n="bientot">Bientôt</button>` : '');
+    $$('#nav button').forEach(b => b.onclick = () => { const n = b.dataset.n; if (n === 'home') go({}); else if (n === 'bientot') { if (!$('#bientot')) { history.pushState(null, '', './#bientot'); route(); } else $('#bientot').scrollIntoView({ behavior: 'smooth' }); } else go({ jeu: n }); });
   }
   addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 30), { passive: true });
 
@@ -148,66 +149,52 @@
     if (e.key === 'Enter') { (as[Math.max(0, sel)]).click(); } });
   document.addEventListener('mousedown', e => { if (!e.target.closest('#search')) $('#sres').classList.remove('on'); });
 
-  // ---------- accueil ----------
-  function pauseHero() { clearTimeout(heroT); $$('.hs video').forEach(v => v.pause()); }
+  // ---------- accueil (v3 : simple et clair) ----------
+  function pauseHero() { clearTimeout(heroT); }
   function home() {
-    document.title = 'Walax Games — Jeux gratuits en ligne'; renderNav('');
-    const feat = JEUX.filter(g => g.image);
-    const list = JEUX.filter(g => filter === 'tous' || g.categories.includes(filter)).sort((a, b) => isSoon(a) - isSoon(b));
-    const live = JEUX.filter(g => !isSoon(g));
-    const spot = () => live.length ? `<section class="sec"><div class="sh"><h2><span class="dot"></span>Joue maintenant <small>Gratuit, sans téléchargement</small></h2></div><div class="spots">${live.map(g => `<article class="spot rv" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="sm">${g.video ? `<video muted loop playsinline autoplay preload="metadata" src="${esc(g.video)}" poster="${esc(g.image)}"></video>` : `<img src="${esc(g.image)}" alt="">`}</div>
-      <div class="sc"><span class="kick"><i></i>Disponible maintenant</span><h3>${esc(g.titre)}</h3><p>${esc(g.accroche)}</p>${g.modes ? `<div class="smodes">${g.modes.slice(0, 4).map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}<button class="btn pri">${I.play} Jouer gratuitement</button></div></article>`).join('')}</div></section>` : '';
-    const rec = recents().map(id => JEUX.find(g => g.id === id && !isSoon(g))).filter(Boolean);
-    const recentRow = () => rec.length && live.length > 1 ? `<section class="sec"><div class="sh"><h2>Continuer à jouer</h2></div><div class="rail">${rec.map(card).join('')}</div></section>` : '';
-    const genres = CATS.map(c => [c, JEUX.filter(g => g.categories.includes(c[0])).length]).filter(x => x[1]);
-    $('#view').innerHTML = `
-      <section class="hero" id="hero">${feat.map((g, i) => `<div class="hs ${i ? '' : 'on'}" data-i="${i}">${g.video ? `<video muted loop playsinline preload="${i ? 'none' : 'auto'}" src="${esc(g.video)}" poster="${esc(g.image)}"></video>` : `<img src="${esc(g.image)}" alt="">`}
-        <div class="hc"><span class="kick ${isSoon(g) ? 'soon' : ''}"><i></i>${isSoon(g) ? 'Bientôt disponible' : 'Jouable maintenant · Gratuit'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p>
-        <div class="meta"><span class="chip">${I.tag} ${esc(genreTxt(g))}</span><span class="chip">${I.users} ${esc(g.joueurs || 'Solo')}</span><span class="chip">${I.globe} Gratuit dans le navigateur</span></div>
-        <div class="btns">${isSoon(g) ? `<button class="btn pri" data-go="${g.id}">Découvrir le jeu ${I.chev}</button>` : `<button class="btn pri" data-go="${g.id}">${I.play} Jouer gratuitement</button>`}${g.video ? `<button class="btn ghost" data-tr="${g.id}">${I.film} Voir la bande-annonce</button>` : ''}</div></div></div>`).join('')}
-        <button class="sound" id="snd" hidden aria-label="Son">${I.mute}</button>
-        <div class="hsel">${feat.map((g, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(g.titre)}"><img src="${esc(g.image)}" alt=""><span>${esc(g.titre)}</span><i></i></button>`).join('')}</div>
-      </section>
+    document.title = 'Walax Games — Joue à VOXIDE gratuitement en ligne'; renderNav('home');
+    const live = JEUX.filter(g => !isSoon(g)), soon = JEUX.filter(isSoon), g = live[0];
+    const heroHtml = g ? `
+      <section class="h3" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="${esc(g.image)}" alt="">` : ''}</div><div class="h3in">
+        <div class="h3t">
+          <span class="kick"><i></i>Gratuit · Dans ton navigateur</span>
+          <h1>${esc(g.titre)}</h1>
+          <p class="h3lead">${esc(g.accroche)}.</p>
+          <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} Joue en ligne avec tes amis</li></ul>
+          <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
+          <small class="h3hint">Le jeu s'ouvre ici même, en quelques secondes.</small>
+        </div>
+        <button class="h3win" data-play="${g.id}" aria-label="Jouer à ${esc(g.titre)}">
+          <span class="wbar"><i></i><i></i><i></i><b>walaxgames.com / ${esc(g.titre.toLowerCase())}</b></span>
+          <span class="wscr">${g.video ? `<video muted loop playsinline autoplay preload="auto" src="${esc(g.video)}" poster="${esc(g.image || '')}"></video>` : `<img src="${esc(g.image)}" alt="">`}
+          <span class="wplay"><span class="bigplay">${I.play}</span><b>Clique pour jouer</b></span></span>
+        </button>
+      </div></section>` : '';
+    $('#view').innerHTML = heroHtml + `
       <div class="wrap">
-        ${spot()}
-        ${recentRow()}
-        <section class="sec" id="jeux"><div class="sh"><h2>Nos jeux <small>${JEUX.length} jeux</small></h2>
-          <div class="filters"><button data-f="tous" class="${filter === 'tous' ? 'on' : ''}">Tous</button>${genres.map(([c]) => `<button data-f="${c[0]}" class="${filter === c[0] ? 'on' : ''}">${c[1]}</button>`).join('')}</div></div>
-          ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Aucun jeu dans cette catégorie pour le moment.</div>'}</section>
+        <section class="sec how rv"><div class="sh"><h2>Comment ça marche</h2></div><div class="steps">
+          <div class="step"><span class="n">1</span><div><b>Clique sur « Jouer »</b><small>Le jeu se lance directement sur cette page.</small></div></div>
+          <div class="step"><span class="n">2</span><div><b>Joue gratuitement</b><small>Aucun téléchargement, aucune inscription obligatoire.</small></div></div>
+          <div class="step"><span class="n">3</span><div><b>Crée un compte si tu veux</b><small>Pour garder ta progression et tes achats sur tous tes appareils.</small></div></div>
+        </div></section>
+        ${live.length > 1 ? `<section class="sec"><div class="sh"><h2>Jeux jouables <small>${live.length} jeux</small></h2></div><div class="grid">${live.map(card).join('')}</div></section>` : ''}
         ${adSlot(C.blocBanniere, 970, 90)}
-        <section class="sec"><div class="sh"><h2>Explorer par genre</h2></div><div class="genres">${genres.map(([c, n]) => `<div class="genre rv" style="--c:${c[3]}" data-c="${c[0]}">${I[c[2]]}<div><b>${c[1]}</b><small>${n} jeu${n > 1 ? 'x' : ''}</small></div></div>`).join('')}</div></section>
-        <section class="promo rv"><div><h2>Un compte. Tous les jeux.</h2><p>Crée ton compte Walax gratuitement : ta progression, tes skins et tes achats te suivent dans chaque jeu, sur le site comme sur PC.</p>
+        ${soon.length ? `<section class="sec" id="bientot"><div class="sh"><h2>Bientôt sur Walax Games <small>Pas encore jouables : ils arrivent bientôt</small></h2></div><div class="grid">${soon.map(card).join('')}</div></section>` : ''}
+        <section class="promo rv"><div><h2>Un compte pour tous les jeux</h2><p>Facultatif et gratuit. Ta progression, tes skins et tes achats te suivent dans chaque jeu Walax.</p>
           <button class="btn pri" id="p-acc">${S.jeton ? 'Voir mon compte' : 'Créer mon compte gratuit'}</button></div>
           <div class="perks"><div class="perk"><span class="pi">${I.save}</span><div><b>Sauvegarde en ligne</b><small>Ne perds jamais ta collection.</small></div></div>
-          <div class="perk"><span class="pi">${I.devices}</span><div><b>Sur tous tes appareils</b><small>Navigateur, PC et plus encore.</small></div></div>
           <div class="perk"><span class="pi">${I.card}</span><div><b>Achats sécurisés</b><small>Paiement protégé par Stripe.</small></div></div></div></section>
       </div>`;
-    // vedette
-    const sls = $$('.hs'), sbs = $$('.hsel button'), snd = $('#snd'); let k = 0, muted = true;
-    const dur = i => { const v = $('video', sls[i]); return v && v.duration ? Math.min(v.duration, 40) * 1000 : 8000; };
-    const set = i => {
-      k = i; clearTimeout(heroT);
-      sls.forEach((s, j) => { s.classList.toggle('on', j === i); const v = $('video', s); if (v) { if (j === i) { v.muted = muted; v.currentTime = 0; v.play().catch(() => { }); } else v.pause(); } });
-      sbs.forEach((b, j) => { b.classList.toggle('on', j === i); b.style.setProperty('--d', dur(i) + 'ms'); const p = $('i', b); p.style.animation = 'none'; p.offsetWidth; p.style.animation = ''; });
-      snd.hidden = !$('video', sls[i]);
-      heroT = setTimeout(() => set((k + 1) % sls.length), dur(i));
-    };
-    sbs.forEach(b => b.onclick = () => set(+b.dataset.i));
-    snd.onclick = () => { muted = !muted; const v = $('video', sls[k]); if (v) v.muted = muted; snd.innerHTML = muted ? I.mute : I.vol; };
-    const v0 = $('video', sls[0]); if (v0 && !v0.duration) v0.addEventListener('loadedmetadata', () => k === 0 && set(0), { once: true });
-    if (sls.length) set(0);
-    $$('[data-go]').forEach(b => b.onclick = () => { const g = JEUX.find(x => x.id === b.dataset.go); go({ jeu: b.dataset.go, play: g && !isSoon(g) ? 1 : 0 }); });
-    $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(g => g.id === b.dataset.tr)));
-    $$('.filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; const y = scrollY; home(); scrollTo(0, y); });
-    $$('.genre').forEach(t => t.onclick = () => go({ cat: t.dataset.c }));
-    $$('.spot').forEach(t => { t.onclick = () => go({ jeu: t.dataset.id, play: 1 }); t.onkeydown = e => { if (e.key === 'Enter') t.click(); }; });
+    $$('[data-play]').forEach(b => b.onclick = () => go({ jeu: b.dataset.play, play: 1 }));
+    $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(x => x.id === b.dataset.tr)));
     $('#p-acc').onclick = () => accountModal();
     bindCards($('#view')); reveal($('#view')); pushAds();
+    if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
   }
 
   // ---------- catégorie ----------
   function catPage(id) {
-    const c = catOf(id); if (!c) return home(); renderNav(id); pauseHero();
+    const c = catOf(id); if (!c) return home(); renderNav(''); pauseHero();
     document.title = c[1] + ' — Walax Games';
     const list = JEUX.filter(g => g.categories.includes(id));
     $('#view').innerHTML = `<div class="wrap page"><div class="crumbs"><a href="./" data-home>Accueil</a>${I.chev}<span>${c[1]}</span></div>
@@ -219,7 +206,7 @@
   // ---------- page de jeu ----------
   function setMeta(desc) { let m = $('meta[name="description"]'); if (m) m.content = desc; }
   function gamePage(g, autoplay) {
-    pauseHero(); renderNav(''); document.title = g.titre + (isSoon(g) ? ' — Bientôt sur Walax Games' : ' — Joue gratuitement en ligne | Walax Games');
+    pauseHero(); renderNav(g.id); document.title = g.titre + (isSoon(g) ? ' — Bientôt sur Walax Games' : ' — Joue gratuitement en ligne | Walax Games');
     setMeta(g.titre + ' : ' + g.description);
     const soon = isSoon(g), others = JEUX.filter(x => x.id !== g.id);
     const bgMedia = g.image ? `<img src="${esc(g.image)}" alt="">` : '';
@@ -267,7 +254,7 @@
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
-    if (g) gamePage(g, play); else if (cat) catPage(cat); else { home(); if (location.hash === '#jeux') setTimeout(() => $('#jeux').scrollIntoView(), 50); }
+    if (g) gamePage(g, play); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
   }
   function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
