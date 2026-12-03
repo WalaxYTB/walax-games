@@ -154,6 +154,7 @@
   const recents = () => { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) { return []; } };
   const addRecent = id => { try { localStorage.setItem(RK, JSON.stringify([id, ...recents().filter(x => x !== id)].slice(0, 8))); } catch (e) { } };
   const touchDev = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const PLEINE_PAGE = true;
 
   // Vidéos en VP9 (WebM) quand le navigateur sait les lire : même format que YouTube.
   // Le H.264 (MP4) faisait figer l'affichage chez certains (carte NVIDIA récente + Chrome) jusqu'à un Alt+Tab.
@@ -222,7 +223,7 @@
           <p class="h3lead">${esc(g.accroche)}.</p>
           <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} Joue en ligne avec tes amis</li></ul>
           <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
-          <small class="h3hint">Le jeu s'ouvre ici même, en quelques secondes.</small>
+          <small class="h3hint">Le jeu s'ouvre en plein écran, en quelques secondes.</small>
         </div>
         <button class="h3win" data-play="${g.id}" aria-label="Jouer à ${esc(g.titre)}">
           <span class="wbar"><i></i><i></i><i></i><b>walaxgames.com / ${esc(g.titre.toLowerCase())}</b></span>
@@ -233,7 +234,7 @@
     $('#view').innerHTML = heroHtml + `
       <div class="wrap">
         <section class="sec how rv"><div class="sh"><h2>Comment ça marche</h2></div><div class="steps">
-          <div class="step"><span class="n">1</span><div><b>Clique sur « Jouer »</b><small>Le jeu se lance directement sur cette page.</small></div></div>
+          <div class="step"><span class="n">1</span><div><b>Clique sur « Jouer »</b><small>Le jeu se lance tout de suite, sans rien installer.</small></div></div>
           <div class="step"><span class="n">2</span><div><b>Joue gratuitement</b><small>Aucun téléchargement, aucune inscription obligatoire.</small></div></div>
           <div class="step"><span class="n">3</span><div><b>Crée un compte si tu veux</b><small>Pour garder ta progression et tes achats sur tous tes appareils.</small></div></div>
         </div></section>
@@ -245,7 +246,7 @@
           <div class="perks"><div class="perk"><span class="pi">${I.save}</span><div><b>Sauvegarde en ligne</b><small>Ne perds jamais ta collection.</small></div></div>
           <div class="perk"><span class="pi">${I.card}</span><div><b>Achats sécurisés</b><small>Paiement protégé par Stripe.</small></div></div></div></section>
       </div>`;
-    $$('[data-play]').forEach(b => b.onclick = () => go({ jeu: b.dataset.play, play: 1 }));
+    $$('[data-play]').forEach(b => b.onclick = () => { if (PLEINE_PAGE) { addRecent(b.dataset.play); location.href = 'jeux/' + b.dataset.play + '/index.html'; } else go({ jeu: b.dataset.play, play: 1 }); });
     $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(x => x.id === b.dataset.tr)));
     $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
@@ -296,7 +297,9 @@
     if (!soon) {
       $('#launch').onclick = () => {
         addRecent(g.id);
-        if (touchDev && Math.min(innerWidth, innerHeight) < 600) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
+        // Le jeu s'ouvre seul en pleine page (ordinateur et téléphone) : plus fluide que dans un cadre au milieu du site.
+        // Mettre PLEINE_PAGE à false pour revenir au jeu intégré dans la page.
+        if (PLEINE_PAGE || (touchDev && Math.min(innerWidth, innerHeight) < 600)) { location.href = 'jeux/' + g.id + '/index.html'; return; }
         const st = $('#stage');
         st.insertAdjacentHTML('beforeend', `<div class="gload"><div class="spin"></div><b>Chargement de ${esc(g.titre)}</b><small>Le premier lancement peut prendre quelques secondes</small></div><iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`);
         document.body.classList.add('playing');
@@ -305,7 +308,7 @@
         if (st.getBoundingClientRect().top < 0 || st.getBoundingClientRect().bottom > innerHeight) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
       $('#g-cine').onclick = () => { document.body.classList.toggle('cine'); $('#g-cine').classList.toggle('on'); if (document.body.classList.contains('cine')) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-      if (autoplay && !(touchDev && Math.min(innerWidth, innerHeight) < 600)) setTimeout(() => $('#launch') && $('#launch').click(), 60);
+      if (autoplay && !PLEINE_PAGE && !(touchDev && Math.min(innerWidth, innerHeight) < 600)) setTimeout(() => $('#launch') && $('#launch').click(), 60);
       $('#g-full').onclick = () => { const s = $('#stage'); if (!s.querySelector('iframe')) $('#launch').click(); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
     }
     bindCards($('#view')); reveal($('#view')); pushAds(); scrollTo(0, 0);

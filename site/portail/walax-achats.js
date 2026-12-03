@@ -64,6 +64,7 @@
   const CSS = `
   #wa-btn{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:none;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border:0;border-radius:12px;cursor:pointer;font:800 14px Rubik,system-ui,sans-serif;letter-spacing:.4px;color:#1a0d02;background:linear-gradient(180deg,#ffb04a,#ff7a1a);box-shadow:0 8px 22px rgba(0,0,0,.4)}
   #wa-btn.on{display:flex}#wa-btn svg,#wa svg:not(.wi){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #wa-back{position:fixed;left:16px;top:16px;z-index:2147483000;display:none;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:11px;background:rgba(12,14,24,.88);border:1px solid rgba(255,255,255,.14);color:#fff;text-decoration:none;font:800 13px Rubik,Nunito,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4)}#wa-back.on{display:flex}#wa-back:hover{background:rgba(30,34,52,.95)}#wa-back svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   #wa{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(4,5,10,.9);font-family:Rubik,system-ui,sans-serif;color:#eef0f8}
   #wa.on{display:grid}#wa .bx{position:relative;width:min(900px,95vw);max-height:94vh;overflow:auto;padding:26px 26px 20px;border-radius:22px;background:radial-gradient(ellipse at 50% -10%,rgba(56,230,255,.14),transparent 55%),linear-gradient(180deg,#151827,#0d0f19);border:1px solid rgba(255,255,255,.08);box-shadow:0 50px 100px rgba(0,0,0,.65)}
   #wa .hd{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-right:40px}#wa .hd .hi{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--wc),#7b4dff);color:#06121a;box-shadow:0 8px 24px rgba(56,230,255,.3)}#wa .hd .hi svg{width:26px;height:26px;stroke-width:2.2}
@@ -180,7 +181,10 @@
     });
     if (W.cfg.bouton) {
       const b = document.createElement('button'); b.id = 'wa-btn'; b.setAttribute('translate', 'no'); b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || 'gemmes') + '</span>'; b.onclick = ouvrir; document.body.appendChild(b);
-      setInterval(() => { const L = isFR(); if (L !== b.__fr) { b.__fr = FR = L; b.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || W.monnaie || 'gemmes'); } b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())); }, 400);
+      // Jeu ouvert seul en pleine page depuis le site : petit bouton pour revenir à Walax Games (même visibilité que le bouton d'achat)
+      let back = null;
+      if (window.top === window) { back = document.createElement('a'); back.id = 'wa-back'; back.href = '../../'; back.setAttribute('translate', 'no'); back.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Walax Games</span>'; document.body.appendChild(back); }
+      setInterval(() => { const L = isFR(); if (L !== b.__fr) { b.__fr = FR = L; b.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || W.monnaie || 'gemmes'); } const vis = !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible()); b.classList.toggle('on', vis); if (back) back.classList.toggle('on', vis); }, 400);
     }
     // on ne vérifie au retour sur l'onglet que si un paiement a été lancé (moins de requêtes au serveur)
     addEventListener('focus', () => { if (W.attente && Date.now() - W.attente < 30 * 60e3 && Date.now() - W.last > 4000) reclamer(); });
