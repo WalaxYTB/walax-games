@@ -3,7 +3,9 @@
      <script src="../../portail/walax-achats.js"></script>
      WalaxAchats.init({ jeu: 'yeet', crediter: n => { ...ajoute n à la monnaie du jeu... } });
    Options : bouton (true par défaut) affiche un bouton flottant quand la souris n'est pas capturée ;
-             WalaxAchats.ouvrir() ouvre la boutique depuis un bouton du jeu.
+             WalaxAchats.ouvrir() ouvre la boutique depuis un bouton du jeu ; ouvrir('p2') met ce pack en avant.
+             couleur : couleur des gemmes ('#38e6ff' par défaut) ; monnaie : nom affiché (ex. 'éclats').
+             WalaxAchats.illus(0..4, couleur) donne l'illustration SVG d'un pack (pochette, sac, coffre, trésor, montagne).
    Le compte est le même que sur le site (localStorage 'valhook_compte'). */
 (() => {
   const KEY = 'valhook_compte';
@@ -25,35 +27,71 @@
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-6.5 8-6.5s7 2 8 6.5"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
   };
-  const PACK_IC = [
-    '<svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/></svg>',
-    '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>',
-    '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M12 8v12M7 8c0-3 5-3 5 0 0-3 5-3 5 0"/></svg>',
-    '<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg>',
-  ];
+  // ---------- illustrations des packs (dessinées, de plus en plus grosses) ----------
+  let UID = 0;
+  function illus(tier, col) {
+    col = col || '#38e6ff'; const u = 'wi' + (++UID);
+    const g = (x, y, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M-9-4l4-5h10l4 5-9 13z" fill="url(#${u}g)" stroke="#0b1530" stroke-width=".9" stroke-linejoin="round"/><path d="M-9-4h18M-5-9l1.5 5L0 9M5-9l-1.5 5L0 9M-4-4l4-5 4 5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".6"/><path d="M-5-9h4l-2 5z" fill="#fff" opacity=".7"/></g>`;
+    const spark = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-6C.6-1.2 1.2-.6 6 0 1.2.6.6 1.2 0 6-.6 1.2-1.2.6-6 0-1.2-.6-.6-1.2 0-6z" fill="#fff"/>`;
+    const defs = `<defs><linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".75"/></linearGradient>
+      <radialGradient id="${u}h"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${u}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b07a43"/><stop offset="1" stop-color="#6b4220"/></linearGradient>
+      <linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6cff"/><stop offset="1" stop-color="#4a2fb8"/></linearGradient>
+      <linearGradient id="${u}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe089"/><stop offset="1" stop-color="#d89a2b"/></linearGradient></defs>`;
+    const halo = (r) => `<ellipse cx="60" cy="56" rx="${r}" ry="${r * .8}" fill="url(#${u}h)"/>`;
+    const sh = (w) => `<ellipse cx="60" cy="90" rx="${w}" ry="4.5" fill="#000" opacity=".35"/>`;
+    let b = '';
+    if (tier <= 0) b = halo(34) + sh(20) + g(52, 30, .9, -15) + g(66, 28, 1, 12) +
+      `<path d="M44 44c-6 10-8 22-2 34 4 9 32 9 36 0 6-12 4-24-2-34z" fill="url(#${u}s)" stroke="#2a1a70" stroke-width="1.5"/><path d="M42 40h36l-3 7H45z" fill="#6d52e8" stroke="#2a1a70" stroke-width="1.5"/><path d="M47 58c3 8 3 16 0 22" stroke="#fff" stroke-opacity=".18" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M60 47v8" stroke="#ffd36b" stroke-width="2.4" stroke-linecap="round"/><circle cx="60" cy="57" r="2.6" fill="#ffd36b"/>` + spark(80, 26, .8);
+    else if (tier === 1) b = halo(40) + sh(28) + g(46, 26, 1, -20) + g(60, 20, 1.15, 0) + g(74, 27, 1, 18) + g(53, 33, .8, 10) + g(68, 34, .8, -8) +
+      `<path d="M36 46c-9 12-10 26-3 37 6 8 48 8 54 0 7-11 6-25-3-37z" fill="url(#${u}s)" stroke="#2a1a70" stroke-width="1.6"/><path d="M34 41q26-8 52 0l-4 8q-22-6-44 0z" fill="#6d52e8" stroke="#2a1a70" stroke-width="1.5"/><path d="M42 60c2 10 2 18-1 24" stroke="#fff" stroke-opacity=".18" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="54" y="60" width="12" height="12" rx="3" fill="#ffd36b" stroke="#8a5a12" stroke-width="1.2"/>` + g(30, 86, .7, -30) + g(90, 85, .75, 25) + spark(86, 18, .9) + spark(34, 22, .6);
+    else if (tier === 2) b = halo(46) + sh(36) +
+      `<path d="M28 50V32q32-18 64 0v18z" fill="url(#${u}c)" stroke="#3a210b" stroke-width="1.6"/><path d="M28 32q32-18 64 0" fill="none" stroke="url(#${u}o)" stroke-width="4"/><path d="M34 46V30M86 46V30" stroke="url(#${u}o)" stroke-width="5"/><path d="M34 44h52" stroke="#000" stroke-opacity=".35" stroke-width="6"/>` +
+      g(44, 40, 1, -15) + g(58, 36, 1.2, 5) + g(73, 39, 1.05, 20) + g(50, 46, .9, 0) + g(66, 46, .9, -10) +
+      `<rect x="26" y="48" width="68" height="38" rx="4" fill="url(#${u}c)" stroke="#3a210b" stroke-width="1.6"/><path d="M26 58h68" stroke="#3a210b" stroke-width="1.4"/><rect x="26" y="48" width="68" height="5" fill="url(#${u}o)"/><rect x="34" y="48" width="7" height="38" fill="url(#${u}o)" opacity=".9"/><rect x="79" y="48" width="7" height="38" fill="url(#${u}o)" opacity=".9"/><rect x="54" y="56" width="12" height="13" rx="2.5" fill="url(#${u}o)" stroke="#7a4d10" stroke-width="1.2"/><circle cx="60" cy="62" r="2" fill="#5a3508"/>` + spark(92, 26, 1) + spark(28, 30, .7);
+    else if (tier === 3) b = halo(52) + sh(44) +
+      `<path d="M18 88q6-26 22-32 10-12 20-12t20 12q16 6 22 32z" fill="${col}" opacity=".25"/>` +
+      [[26, 82, .9, -20], [40, 80, 1, 10], [56, 82, 1, -5], [72, 81, 1, 15], [88, 82, .9, -12], [96, 86, .7, 30], [32, 70, 1, 8], [48, 68, 1.1, -14], [66, 68, 1.1, 12], [84, 70, 1, -6], [40, 57, 1, 18], [58, 54, 1.2, -4], [76, 57, 1, 10], [50, 44, 1, -12], [68, 44, 1, 14]].map(a => g(...a)).join('') +
+      g(59, 30, 1.7, 0) + `<path d="M48 18l3-8 4 7 5-9 5 9 4-7 3 8z" fill="url(#${u}o)" stroke="#7a4d10" stroke-width="1.2" stroke-linejoin="round"/>` + spark(90, 34, 1.1) + spark(26, 44, .8) + spark(78, 16, .7);
+    else b = halo(58) +
+      `<path d="M4 92 36 44l10 10 14-34 16 30 10-8 30 50z" fill="${col}" opacity=".22"/>` +
+      [[14, 86, .9, 10], [28, 86, 1, -15], [44, 86, 1, 8], [60, 86, 1, -6], [76, 86, 1, 12], [92, 86, 1, -10], [106, 86, .9, 20], [22, 74, 1, -8], [38, 73, 1.1, 14], [54, 72, 1.1, -10], [70, 72, 1.1, 6], [86, 73, 1.05, -14], [100, 76, .9, 18], [32, 60, 1, 12], [48, 59, 1.1, -6], [64, 58, 1.15, 10], [80, 60, 1, -12], [92, 64, .9, 6], [42, 47, 1, -16], [58, 45, 1.1, 8], [74, 47, 1, -8], [52, 34, 1, 12], [66, 34, 1, -10]].map(a => g(...a)).join('') +
+      g(59, 22, 1.7, 0) + spark(98, 34, 1.2) + spark(18, 46, 1) + spark(84, 12, .8) + spark(36, 22, .7);
+    return `<svg class="wi" viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">${defs}${b}</svg>`;
+  }
   const CSS = `
   #wa-btn{position:fixed;left:16px;bottom:16px;z-index:2147483000;display:none;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border:0;border-radius:12px;cursor:pointer;font:800 14px Rubik,system-ui,sans-serif;letter-spacing:.4px;color:#1a0d02;background:linear-gradient(180deg,#ffb04a,#ff7a1a);box-shadow:0 8px 22px rgba(0,0,0,.4)}
-  #wa-btn.on{display:flex}#wa-btn svg,#wa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  #wa{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(5,6,10,.72);backdrop-filter:blur(6px);font-family:Rubik,system-ui,sans-serif;color:#eef0f8}
-  #wa.on{display:grid}#wa .bx{position:relative;width:min(760px,94vw);max-height:92vh;overflow:auto;padding:28px;border-radius:20px;background:linear-gradient(180deg,#1c1f33,#141624);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 80px rgba(0,0,0,.6)}
-  #wa h2{margin:0 0 4px;font:900 26px Rubik,Nunito,system-ui,sans-serif}#wa p{margin:0 0 16px;color:#9aa0b8;font-size:14px;line-height:1.5}
-  #wa .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:10px;background:none;color:#9aa0b8;cursor:pointer;display:grid;place-items:center}#wa .x:hover{background:rgba(255,255,255,.06);color:#fff}
-  #wa .acc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:16px;font-size:14px}#wa .acc b{flex:1}
-  #wa .acc .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#7c5cff,#4fa3ff)}
-  #wa .lk{background:none;border:0;color:#ffb347;font:700 13px Rubik,Nunito,system-ui,sans-serif;cursor:pointer}
+  #wa-btn.on{display:flex}#wa-btn svg,#wa svg:not(.wi){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #wa{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;background:rgba(4,5,10,.78);backdrop-filter:blur(8px);font-family:Rubik,system-ui,sans-serif;color:#eef0f8}
+  #wa.on{display:grid}#wa .bx{position:relative;width:min(900px,95vw);max-height:94vh;overflow:auto;padding:26px 26px 20px;border-radius:22px;background:radial-gradient(ellipse at 50% -10%,rgba(56,230,255,.14),transparent 55%),linear-gradient(180deg,#151827,#0d0f19);border:1px solid rgba(255,255,255,.08);box-shadow:0 50px 100px rgba(0,0,0,.65)}
+  #wa .hd{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-right:40px}#wa .hd .hi{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--wc),#7b4dff);color:#06121a;box-shadow:0 8px 24px rgba(56,230,255,.3)}#wa .hd .hi svg{width:26px;height:26px;stroke-width:2.2}
+  #wa h2{margin:0;font:900 italic 26px/1 Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px}#wa .hd small{display:block;margin-top:5px;color:#8d93ad;font-size:13px}
+  #wa p{margin:0 0 12px;color:#9aa0b8;font-size:14px;line-height:1.5}
+  #wa .x{position:absolute;top:16px;right:16px;width:38px;height:38px;border:0;border-radius:11px;background:rgba(255,255,255,.05);color:#9aa0b8;cursor:pointer;display:grid;place-items:center}#wa .x:hover{background:rgba(255,255,255,.1);color:#fff}
+  #wa .acc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin-bottom:16px;font-size:14px}#wa .acc b{flex:1}
+  #wa .acc .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#7c5cff,#4fa3ff)}
+  #wa .lk{background:none;border:0;color:var(--wc);font:700 13px Rubik,Nunito,system-ui,sans-serif;cursor:pointer}
+  #wa .lg{padding:16px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);margin-bottom:16px}
   #wa .frm{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;margin-bottom:6px}
-  #wa input{height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.35);color:#fff;font:500 15px Rubik,Nunito,system-ui,sans-serif;outline:0}#wa input:focus{border-color:#ff7a1a}
-  #wa .b{height:44px;padding:0 16px;border:0;border-radius:10px;font:800 14px Rubik,Nunito,system-ui,sans-serif;cursor:pointer;color:#1a0d02;background:linear-gradient(180deg,#ffb04a,#ff7a1a)}#wa .b.g{background:#22263b;color:#fff;border:1px solid rgba(255,255,255,.1)}#wa .b[disabled]{opacity:.5;cursor:default}
-  #wa .err{min-height:18px;color:#ff7a7a;font:600 13px Rubik,Nunito,system-ui,sans-serif;margin-bottom:8px}
-  #wa .fg{display:inline-block;margin:-4px 0 10px;color:#ff9a6a;font:700 13px Rubik,Nunito,system-ui,sans-serif;text-decoration:none}#wa .fg:hover{text-decoration:underline}
-  #wa .pk{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  #wa .p{position:relative;padding:30px 12px 14px;border-radius:14px;text-align:center;background:linear-gradient(180deg,#232741,#181a2b);border:1px solid rgba(255,255,255,.08)}
-  #wa .p .i{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;color:#ffd27a;background:radial-gradient(circle at 50% 35%,#5a3f1c,#241709);border:1px solid rgba(244,197,106,.4)}#wa .p .i svg{width:30px;height:30px}
-  #wa .p .n{font:900 24px Rubik,Nunito,system-ui,sans-serif}#wa .p .m{color:#9aa0b8;font:600 12px Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:1px;margin:2px 0 12px}
-  #wa .p .bn{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:20px;background:linear-gradient(180deg,#ffe08a,#e2a43a);color:#2a1606;font:800 11px Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase}
-  #wa .p .b{width:100%}#wa .sec{display:flex;align-items:center;gap:8px;margin-top:14px;color:#6f7590;font-size:12px}#wa .sec svg{width:14px;height:14px}
+  #wa input{min-width:0;height:46px;padding:0 13px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:#fff;font:500 15px Rubik,Nunito,system-ui,sans-serif;outline:0}#wa input:focus{border-color:var(--wc);box-shadow:0 0 0 3px rgba(56,230,255,.15)}
+  #wa .b{height:46px;padding:0 18px;border:0;border-radius:11px;font:900 italic 14px Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;color:#06121a;background:linear-gradient(180deg,#7ff1ff,var(--wc));box-shadow:0 6px 18px rgba(56,230,255,.25);transition:filter .15s,transform .15s}#wa .b:hover{filter:brightness(1.1)}#wa .b:active{transform:scale(.97)}
+  #wa .b.g{background:#22263b;color:#fff;border:1px solid rgba(255,255,255,.12);box-shadow:none}#wa .b[disabled]{opacity:.5;cursor:default}
+  #wa .err{min-height:18px;color:#ff7a7a;font:600 13px Rubik,Nunito,system-ui,sans-serif}
+  #wa .fg{display:inline-block;color:var(--wc);font:700 13px Rubik,Nunito,system-ui,sans-serif;text-decoration:none}#wa .fg:hover{text-decoration:underline}
+  #wa .pk{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:12px}
+  #wa .p{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,#1b1e30,#141625);border:1px solid rgba(255,255,255,.08);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s;cursor:pointer}
+  #wa .p:hover,#wa .p.hl{transform:translateY(-4px);border-color:var(--wc);box-shadow:0 18px 40px rgba(0,0,0,.5),0 0 30px -8px var(--wc)}
+  #wa .p .art{position:relative;aspect-ratio:6/5;background:radial-gradient(ellipse at 50% 60%,rgba(56,230,255,.18),transparent 65%),linear-gradient(135deg,#0d3346,#1d0c3d)}
+  #wa .p .art svg.wi{position:absolute;inset:8% 6% 2%;width:88%;height:90%;fill:initial;stroke:initial;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45));transition:transform .3s cubic-bezier(.2,.8,.2,1)}#wa .p:hover svg.wi{transform:scale(1.06) translateY(-2px)}
+  #wa .p .tg{position:absolute;top:10px;left:10px;z-index:1;padding:4px 9px;border-radius:7px;font:900 italic 10.5px Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:#1a0d02;background:linear-gradient(180deg,#ffe08a,#f0a93a)}#wa .p .tg.best{color:#fff;background:linear-gradient(135deg,#ff3d6e,#b44dff)}
+  #wa .p .bd{padding:12px 13px 13px;display:flex;flex-direction:column;gap:4px;flex:1}
+  #wa .p .nm{font:900 italic 13.5px/1.15 Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.3px;color:#fff}
+  #wa .p .q{display:flex;align-items:center;gap:6px;font:900 20px Rubik,Nunito,system-ui,sans-serif;color:var(--wc)}#wa .p .q svg{width:17px;height:17px}
+  #wa .p .bn{font:700 12px Rubik,Nunito,system-ui,sans-serif;color:#ffd36b}
+  #wa .p .b{margin-top:auto;width:100%;height:42px;font-size:15px}
+  #wa .sec{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;color:#6f7590;font-size:12.5px;text-align:center}#wa .sec svg{width:14px;height:14px;flex:none}
   #wa-t{position:fixed;left:50%;top:22px;transform:translate(-50%,-20px);opacity:0;z-index:2147483002;padding:12px 18px;border-radius:12px;background:#22263b;border:1px solid rgba(255,255,255,.1);color:#fff;font:700 14px Rubik,Nunito,system-ui,sans-serif;transition:.25s;pointer-events:none}#wa-t.on{opacity:1;transform:translate(-50%,0)}
-  @media (max-width:700px){#wa .pk{grid-template-columns:repeat(2,1fr)}#wa .frm{grid-template-columns:1fr 1fr}}`;
+  @media (max-width:860px){#wa .pk{grid-template-columns:repeat(3,1fr)}}@media (max-width:700px){#wa .pk{grid-template-columns:repeat(2,1fr)}#wa .frm{grid-template-columns:1fr 1fr}#wa .frm input{grid-column:1/-1}#wa .bx{padding:20px 14px}#wa h2{font-size:21px}}`;
 
   function readS() { try { W.S = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { W.S = {}; } }
   function saveS() { try { if (W.S.jeton) localStorage.setItem(KEY, JSON.stringify({ nom: W.S.nom, jeton: W.S.jeton })); else localStorage.removeItem(KEY); } catch (e) { } }
@@ -79,13 +117,23 @@
       return n;
     } catch (e) { return 0; }
   }
+  const monNom = () => W.cfg.monnaie || W.monnaie;
+  const nomPack = p => FR && p.nom ? p.nom.replace(/gemmes/i, monNom()) : '';
   function render() {
-    const bx = document.querySelector('#wa .bx'); readS();
+    const bx = document.querySelector('#wa .bx'); readS(); const M = monNom();
     const acc = W.S.jeton
       ? `<div class="acc"><span class="ic">${ICON.user}</span><b>${esc(W.S.nom)}</b><button class="lk" data-a="out">${t('Changer de compte', 'Changer de compte')}</button></div>`
-      : `<p>${t('intro', 'Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.')}</p><div class="frm"><input id="wa-n" maxlength="254" placeholder="${FR ? 'Nom de joueur ou courriel' : 'Player name or email'}" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="${t('Mot de passe', 'Mot de passe')}" autocomplete="current-password"><button class="b g" data-a="in">${t('Connexion', 'Connexion')}</button><button class="b" data-a="new">${t('Créer un compte', 'Créer un compte')}</button></div><div class="err" id="wa-e"></div><a class="fg" href="${ORIGIN}/?oubli" target="_blank" rel="noopener">${FR ? 'Mot de passe oublié ?' : 'Forgot your password?'}</a>`;
-    const packs = W.packs ? Object.entries(W.packs).map(([id, p], i) => `<div class="p">${p.bonus ? `<span class="bn">+${p.bonus.toLocaleString('fr-CA')} ${t('offertes', 'offertes')}</span>` : ''}<div class="i">${PACK_IC[i] || PACK_IC[0]}</div><div class="n">${(p.runes + p.bonus).toLocaleString('fr-CA')}</div><div class="m">${esc(mon(W.monnaie))}</div><button class="b" data-p="${id}" ${W.actif ? '' : 'disabled'}>${W.actif ? prix(p.cents) : t('Bientôt', 'Bientôt')}</button></div>`).join('') : `<p>${t('Chargement des offres…', 'Chargement des offres…')}</p>`;
-    bx.innerHTML = `<button class="x" data-a="x">${ICON.x}</button><h2>${FR ? 'Boutique ' + esc(W.monnaie) : esc(mon(W.monnaie)).replace(/^./, c => c.toUpperCase()) + ' shop'}</h2>${acc}<div class="pk">${packs}</div><div class="sec">${ICON.lock} ${FR ? `Paiement sécurisé par Stripe. Tes ${esc(W.monnaie)} arrivent dans le jeu quelques secondes après le paiement.` : T.secure.replace('{m}', esc(mon(W.monnaie)))}</div>`;
+      : `<div class="lg"><p>${t('intro', 'Connecte-toi avec ton compte Walax Games (le même que sur le site) pour acheter.')}</p><div class="frm"><input id="wa-n" maxlength="254" placeholder="${FR ? 'Nom de joueur ou courriel' : 'Player name or email'}" autocomplete="username"><input id="wa-p" type="password" maxlength="100" placeholder="${t('Mot de passe', 'Mot de passe')}" autocomplete="current-password"><button class="b g" data-a="in">${t('Connexion', 'Connexion')}</button><button class="b" data-a="new">${t('Créer un compte', 'Créer un compte')}</button></div><div class="err" id="wa-e"></div><a class="fg" href="${ORIGIN}/?oubli" target="_blank" rel="noopener">${FR ? 'Mot de passe oublié ?' : 'Forgot your password?'}</a></div>`;
+    const ent = W.packs ? Object.entries(W.packs) : [];
+    const packs = ent.length ? ent.map(([id, p], i) => {
+      const tag = i === ent.length - 1 && ent.length > 2 ? `<span class="tg best">${FR ? 'Meilleure valeur' : 'Best value'}</span>` : i === 1 ? `<span class="tg">${FR ? 'Populaire' : 'Popular'}</span>` : '';
+      return `<div class="p ${W.hl === id ? 'hl' : ''}" data-p="${id}">${tag}<div class="art">${illus(Math.round(i * 4 / Math.max(1, ent.length - 1)), W.cfg.couleur)}</div><div class="bd">
+        <div class="nm">${esc(nomPack(p) || (p.runes + p.bonus).toLocaleString('fr-CA') + ' ' + mon(M))}</div>
+        <div class="q">${ICON.gem}${(p.runes + p.bonus).toLocaleString('fr-CA')}</div>${p.bonus ? `<div class="bn">+${p.bonus.toLocaleString('fr-CA')} ${t('offertes', 'offertes')}</div>` : ''}
+        <button class="b" ${W.actif ? '' : 'disabled'}>${W.actif ? prix(p.cents) : t('Bientôt', 'Bientôt')}</button></div></div>`;
+    }).join('') : `<p>${t('Chargement des offres…', 'Chargement des offres…')}</p>`;
+    bx.style.setProperty('--wc', W.cfg.couleur || '#38e6ff');
+    bx.innerHTML = `<button class="x" data-a="x">${ICON.x}</button><div class="hd"><span class="hi">${ICON.gem}</span><div><h2>${FR ? 'Boutique ' + (/^[aeiouéèêh]/i.test(M) ? "d'" : 'de ') + esc(M) : esc(mon(M)).replace(/^./, c => c.toUpperCase()) + ' shop'}</h2><small>${FR ? 'Plus le pack est gros, plus tu en as pour ton argent.' : 'Bigger packs give you more for your money.'}</small></div></div>${acc}<div class="pk" style="--n:${Math.min(5, Math.max(1, ent.length))}">${packs}</div><div class="sec">${ICON.lock} ${FR ? `Paiement sécurisé par Stripe. Tes ${esc(M)} arrivent dans le jeu quelques secondes après le paiement.` : T.secure.replace('{m}', esc(mon(M)))}</div>`;
     ['wa-n', 'wa-p'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('keydown', ev => ev.stopPropagation()); });
   }
   async function login(create) {
@@ -96,7 +144,7 @@
   async function acheter(pack, btn) {
     readS(); if (!W.S.jeton) { const e = document.getElementById('wa-e'); if (e) e.textContent = t('login1', "Connecte-toi d'abord."); return; }
     // fenêtre ouverte tout de suite (sinon le navigateur bloque la fenêtre de paiement)
-    W.attente = Date.now(); const win = window.open('', '_blank'); btn.disabled = true; btn.textContent = t('Ouverture…', 'Ouverture…');
+    W.attente = Date.now(); const win = window.open('', '_blank'); btn = (btn && btn.querySelector && btn.querySelector('.b')) || btn; if (btn) { btn.disabled = true; btn.textContent = t('Ouverture…', 'Ouverture…'); }
     try {
       const retour = location.origin + location.pathname;
       const d = await api('acheter', { jeu: W.cfg.jeu, pack, retour });
@@ -105,7 +153,12 @@
     } catch (e) { if (win) win.close(); toast(e.message); }
     setTimeout(render, 1500);
   }
-  function ouvrir() { document.getElementById('wa').classList.add('on'); if (document.exitPointerLock) try { document.exitPointerLock(); } catch (e) { } render(); }
+  // ouvrir() : la boutique ; ouvrir('p2') : met ce pack en avant (et lance le paiement direct si le joueur est connecté)
+  function ouvrir(pack) {
+    document.getElementById('wa').classList.add('on'); if (document.exitPointerLock) try { document.exitPointerLock(); } catch (e) { }
+    W.hl = typeof pack === 'string' ? pack : null; render(); readS();
+    if (W.hl && W.S.jeton && W.actif && W.packs && W.packs[W.hl]) acheter(W.hl, document.querySelector('#wa [data-p="' + W.hl + '"]'));
+  }
   function fermer() { document.getElementById('wa').classList.remove('on'); }
 
   async function init(cfg) {
@@ -117,20 +170,20 @@
     ov.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); e.stopPropagation(); });
     ov.addEventListener('click', e => {
       const a = e.target.closest('[data-a]'), p = e.target.closest('[data-p]');
-      if (p) return acheter(p.dataset.p, p);
+      if (p && !e.target.closest('[data-a]')) { if (p.querySelector('.b[disabled]')) return; return acheter(p.dataset.p, p); }
       if (!a) return; const k = a.dataset.a;
       if (k === 'x') fermer(); else if (k === 'in') login(false); else if (k === 'new') login(true); else if (k === 'out') { W.S = {}; saveS(); render(); }
     });
     if (W.cfg.bouton) {
-      const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' gemmes</span>'; b.onclick = ouvrir; document.body.appendChild(b);
+      const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || 'gemmes') + '</span>'; b.onclick = ouvrir; document.body.appendChild(b);
       setInterval(() => b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())), 400);
     }
     // on ne vérifie au retour sur l'onglet que si un paiement a été lancé (moins de requêtes au serveur)
     addEventListener('focus', () => { if (W.attente && Date.now() - W.attente < 30 * 60e3 && Date.now() - W.last > 4000) reclamer(); });
     addEventListener('storage', e => { if (e.key === KEY) { readS(); if (ov.classList.contains('on')) render(); } });
-    try { const ck = 'wa-packs-' + W.cfg.jeu; let d = null; try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 30 * 60e3) d = c.d; } catch (e) { } if (!d) { d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e) { } } W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(d.monnaie); } catch (e) { }
+    try { const ck = 'wa-packs-' + W.cfg.jeu; let d = null; try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 30 * 60e3) d = c.d; } catch (e) { } if (!d) { d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e) { } } W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || d.monnaie); } catch (e) { }
     try { const m = sessionStorage.getItem('wa-msg'); if (m) { sessionStorage.removeItem('wa-msg'); setTimeout(() => toast(m), 800); } } catch (e) { }
     setTimeout(reclamer, 1200);   // au lancement du jeu (seulement si connecté)
   }
-  window.WalaxAchats = { init, ouvrir, fermer, reclamer };
+  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus };
 })();
