@@ -2,6 +2,23 @@
   "_aide": "Liste des jeux du site. Pour ajouter un jeu : mets son dossier dans site/jeux/<id>/ (avec un index.html) et ajoute une entrée ici. statut = jouable ou bientot.",
   "jeux": [
     {
+      "id": "voxide",
+      "titre": "VOXIDE",
+      "accroche": "FPS en blocs : zombies, PvP et Battle Royale",
+      "description": "FPS en blocs avec trois modes : survis aux vagues de zombies, affronte les autres joueurs sur 20 cartes en multijoueur (mode classé, tournois, séries d'éliminations) ou sois le dernier debout en Battle Royale. Plus de 800 cosmétiques à débloquer.",
+      "image": "img/voxide.jpg",
+      "categories": [
+        "action",
+        "tir",
+        "multijoueur"
+      ],
+      "couleur": "#3ee08a",
+      "statut": "bientot",
+      "multijoueur": true,
+      "nouveau": true,
+      "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter"
+    },
+    {
       "id": "valhook",
       "titre": "VALHOOK",
       "accroche": "Pêche, survie et conquête viking",
@@ -51,23 +68,6 @@
       "multijoueur": true,
       "nouveau": false,
       "controles": "ZQSD / WASD, souris, clic pour lancer"
-    },
-    {
-      "id": "voxide",
-      "titre": "VOXIDE",
-      "accroche": "FPS en blocs : zombies, PvP et Battle Royale",
-      "description": "FPS en blocs avec trois modes : survis aux vagues de zombies, affronte les autres joueurs sur 20 cartes en multijoueur (mode classé, tournois, séries d'éliminations) ou sois le dernier debout en Battle Royale. Plus de 800 cosmétiques à débloquer.",
-      "image": "img/voxide.jpg",
-      "categories": [
-        "action",
-        "tir",
-        "multijoueur"
-      ],
-      "couleur": "#3ee08a",
-      "statut": "bientot",
-      "multijoueur": true,
-      "nouveau": true,
-      "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter"
     },
     {
       "id": "signal13",
