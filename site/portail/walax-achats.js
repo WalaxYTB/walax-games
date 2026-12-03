@@ -183,7 +183,8 @@
       const b = document.createElement('button'); b.id = 'wa-btn'; b.setAttribute('translate', 'no'); b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || 'gemmes') + '</span>'; b.onclick = ouvrir; document.body.appendChild(b);
       // Jeu ouvert seul en pleine page depuis le site : petit bouton pour revenir à Walax Games (même visibilité que le bouton d'achat)
       let back = null;
-      if (window.top === window) { back = document.createElement('a'); back.id = 'wa-back'; back.href = '../../'; back.setAttribute('translate', 'no'); back.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Walax Games</span>'; document.body.appendChild(back); }
+      /* bouton « Walax Games » retiré : on cliquait dessus par erreur ; retour au site avec la flèche du navigateur */
+      if (false) { back = document.createElement('a'); back.id = 'wa-back'; back.href = '../../'; back.setAttribute('translate', 'no'); back.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Walax Games</span>'; document.body.appendChild(back); }
       setInterval(() => { const L = isFR(); if (L !== b.__fr) { b.__fr = FR = L; b.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(W.cfg.monnaie || W.monnaie || 'gemmes'); } const vis = !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible()); b.classList.toggle('on', vis); if (back) back.classList.toggle('on', vis); }, 400);
     }
     // on ne vérifie au retour sur l'onglet que si un paiement a été lancé (moins de requêtes au serveur)
