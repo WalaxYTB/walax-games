@@ -35,3 +35,7 @@ Tout passe par le même compte Stripe et le même serveur ; rien à configurer d
 
 ## Règles de design
 Jamais d'emoji dans les interfaces : icônes dessinées (SVG) et rendu professionnel.
+
+## Monnaie infinie : retirée pour de bon
+L'option test de monnaie infinie a été retirée de tous les jeux (VALHOOK, VOXIDE, SIGNAL 13, Yeet Express). Ne jamais la remettre : aucun bouton ou réglage « monnaie infinie », « illimitée » ou « mode test » dans les paramètres ni dans la boutique.
+Avant de publier une mise à jour d'un jeu, faire un `git pull` et partir de la version actuelle du dépôt, pour ne pas écraser ce retrait ni les achats Stripe déjà intégrés (le script `walax-achats.js` juste avant `</body>`).
