@@ -32,7 +32,7 @@ const S = G.settings;
 const renderer = new THREE.WebGLRenderer({ antialias: S.antialias, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;   // PCF simple : bien moins coûteux que PCFSoft
 $('game').appendChild(renderer.domElement);
 G.renderer = renderer;
 G.scene = new THREE.Scene();
@@ -43,7 +43,8 @@ G.vmScene.add(new THREE.HemisphereLight(0xfff4e0, 0x6a5a4a, 1.6));
 const vmSun = new THREE.DirectionalLight(0xffffff, 1.6); vmSun.position.set(1, 2, 1.5); G.vmScene.add(vmSun);
 
 function resize() {
-  const pr = Math.min(devicePixelRatio || 1, 2) * G.settings.renderScale;
+  // résolution : écran (max 1.5) × réglage × résolution dynamique (baisse toute seule si le jeu rame)
+  const pr = Math.min(devicePixelRatio || 1, 1.5) * G.settings.renderScale * (G.dynScale || 1);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
   G.camera.aspect = G.vmCamera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix(); G.vmCamera.updateProjectionMatrix();
 }
@@ -264,11 +265,25 @@ function updateInteract() {
   setPrompt(G.state === 'play' && lbl ? lbl.replace('[E]', `[${keyName(G.settings.keys.interagir)}]`) : '');
 }
 
+// ---------- Résolution dynamique ----------
+// Sous 45 FPS pendant ~2 s : on baisse la résolution par paliers (jusqu'à 55 %) ; au-dessus de 58 FPS : on remonte doucement.
+let dynLow = 0, dynHigh = 0;
+function dynRes(fps) {
+  if (G.state !== 'play' || !document.hasFocus() || G.settings.fpsCap && G.settings.fpsCap < 50) { dynLow = dynHigh = 0; return; }
+  const cur = G.dynScale || 1;
+  if (fps < 45) { dynHigh = 0; if (++dynLow >= 4 && cur > .55) { G.dynScale = Math.max(.55, cur - .15); dynLow = 0; resize(); } }
+  else if (fps > 58) { dynLow = 0; if (++dynHigh >= 10 && cur < 1) { G.dynScale = Math.min(1, cur + .1); dynHigh = 0; resize(); } }
+  else dynLow = dynHigh = 0;
+}
+
 // ---------- Boucle ----------
 let last = performance.now(), fpsAcc = 0, fpsN = 0, saveT = 0, menuAng = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const cap = G.settings.fpsCap;
+  // Limite d'images : réglage du joueur ; 30 FPS si la fenêtre n'est pas active (jeu visible à côté d'autre chose) ; 60 dans les menus.
+  let cap = G.settings.fpsCap || 0;
+  if (!document.hasFocus()) cap = cap ? Math.min(cap, 30) : 30;
+  else if (G.state !== 'play') cap = cap ? Math.min(cap, 60) : 60;
   if (cap && now - last < 1000 / cap - 1) return;
   let rdt = Math.min(.05, (now - last) / 1000); last = now;
   G.rdt = rdt;
@@ -277,7 +292,7 @@ function loop(now) {
   else if (G.slowmo > 0) { G.slowmo -= rdt; G.timeScale = .3 + (1 - Math.min(1, G.slowmo * 2)) * .7; }
   else G.timeScale = 1;
   const dt = rdt * G.timeScale; G.dt = dt; G.time += dt;
-  fpsAcc += rdt; fpsN++; if (fpsAcc > .5) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS'; fpsAcc = 0; fpsN = 0; }
+  fpsAcc += rdt; fpsN++; if (fpsAcc > .5) { const fps = fpsN / fpsAcc; $('fps').textContent = Math.round(fps) + ' FPS'; dynRes(fps); fpsAcc = 0; fpsN = 0; }
 
   if (G.state === 'menu') {
     menuAng += rdt * .05;
