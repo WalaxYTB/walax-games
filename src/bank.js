@@ -6,12 +6,27 @@
 import { DurableObject } from 'cloudflare:workers';
 
 // Les prix sont décidés ici, côté serveur : le joueur ne peut pas les modifier.
+// Un jeu = une monnaie + ses packs. Pour ajouter un jeu, ajoute une entrée dans JEUX.
 export const PACKS = {
   p1: { runes: 500, bonus: 0, cents: 499, nom: 'Bourse de runes' },
   p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Coffret de runes' },
   p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Trésor de runes' },
   p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Butin du Jarl' },
 };
+export const JEUX = {
+  valhook: { monnaie: 'runes', packs: PACKS },
+  concierge: { monnaie: 'gemmes', packs: {
+    p1: { runes: 120, bonus: 0, cents: 499, nom: 'Poignée de gemmes' },
+    p2: { runes: 240, bonus: 20, cents: 999, nom: 'Sac de gemmes' },
+    p3: { runes: 480, bonus: 80, cents: 1999, nom: 'Coffre de gemmes' },
+    p4: { runes: 1200, bonus: 300, cents: 4999, nom: 'Trésor du concierge' } } },
+  yeet: { monnaie: 'gemmes', packs: {
+    p1: { runes: 500, bonus: 0, cents: 499, nom: 'Colis de gemmes' },
+    p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
+    p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Camion de gemmes' },
+    p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Entrepôt de gemmes' } } },
+};
+const jeuDe = v => (v && JEUX[v] ? v : 'valhook');
 const CURRENCY = 'cad';
 const NAME = /^[A-Za-z0-9_-]{3,20}$/;
 const SESSION_DAYS = 60;
@@ -34,7 +49,8 @@ export class Bank extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS comptes (nom TEXT PRIMARY KEY, nom_bas TEXT UNIQUE, sel TEXT, hash TEXT, a_reclamer INTEGER DEFAULT 0, total_achete INTEGER DEFAULT 0, cree INTEGER);
       CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, nom TEXT, expire INTEGER);
       CREATE TABLE IF NOT EXISTS commandes (id TEXT PRIMARY KEY, nom TEXT, pack TEXT, runes INTEGER, cents INTEGER, statut TEXT, quand INTEGER);
-      CREATE TABLE IF NOT EXISTS sauvegardes (nom TEXT PRIMARY KEY, profil TEXT, maj INTEGER);`);
+      CREATE TABLE IF NOT EXISTS sauvegardes (nom TEXT PRIMARY KEY, profil TEXT, maj INTEGER);
+      CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));`);
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   user(req) {
@@ -50,7 +66,7 @@ export class Bank extends DurableObject {
     const url = new URL(req.url), path = url.pathname.slice(5), m = req.method;
     const ip = req.headers.get('CF-Connecting-IP') || '?';
     try {
-      if (path === 'packs' && m === 'GET') return json({ packs: PACKS, devise: CURRENCY, actif: !!this.env.STRIPE_SECRET });
+      if (path === 'packs' && m === 'GET') { const j = jeuDe(url.searchParams.get('jeu')); return json({ jeu: j, monnaie: JEUX[j].monnaie, packs: JEUX[j].packs, devise: CURRENCY, actif: !!this.env.STRIPE_SECRET }); }
       if (path === 'stripe-webhook' && m === 'POST') return await this.webhook(req);
       if ((path === 'inscription' || path === 'connexion') && m === 'POST') {
         if (this.limited(ip)) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
@@ -70,9 +86,15 @@ export class Bank extends DurableObject {
       if (path === 'deconnexion' && m === 'POST') { this.sql.exec('DELETE FROM sessions WHERE jeton = ?', (req.headers.get('Authorization') || '').slice(7)); return json({ ok: true }); }
       if (path === 'moi' && m === 'GET') { const c = this.one('SELECT a_reclamer, total_achete FROM comptes WHERE nom = ?', nom); const s = this.one('SELECT maj FROM sauvegardes WHERE nom = ?', nom); return json({ nom, aReclamer: c.a_reclamer, totalAchete: c.total_achete, sauvegarde: s ? s.maj : 0 }); }
       if (path === 'reclamer' && m === 'POST') {
-        const c = this.one('SELECT a_reclamer FROM comptes WHERE nom = ?', nom); const n = c ? c.a_reclamer : 0;
-        if (n > 0) this.sql.exec('UPDATE comptes SET a_reclamer = 0 WHERE nom = ?', nom);
-        return json({ runes: n });
+        const j = jeuDe(url.searchParams.get('jeu'));
+        if (j === 'valhook') {
+          const c = this.one('SELECT a_reclamer FROM comptes WHERE nom = ?', nom); const n = c ? c.a_reclamer : 0;
+          if (n > 0) this.sql.exec('UPDATE comptes SET a_reclamer = 0 WHERE nom = ?', nom);
+          return json({ runes: n, montant: n, monnaie: 'runes' });
+        }
+        const c = this.one('SELECT a_reclamer FROM soldes WHERE nom = ? AND jeu = ?', nom, j); const n = c ? c.a_reclamer : 0;
+        if (n > 0) this.sql.exec('UPDATE soldes SET a_reclamer = 0 WHERE nom = ? AND jeu = ?', nom, j);
+        return json({ montant: n, monnaie: JEUX[j].monnaie });
       }
       if (path === 'sauvegarde' && m === 'GET') { const s = this.one('SELECT profil, maj FROM sauvegardes WHERE nom = ?', nom); return json(s ? { profil: JSON.parse(s.profil), maj: s.maj } : { profil: null }); }
       if (path === 'sauvegarde' && m === 'PUT') {
@@ -83,17 +105,17 @@ export class Bank extends DurableObject {
       }
       if (path === 'acheter' && m === 'POST') {
         if (!this.env.STRIPE_SECRET) return err('Les paiements ne sont pas encore activés sur ce serveur.', 503);
-        const b = await req.json().catch(() => ({})); const pack = PACKS[b.pack]; if (!pack) return err('Pack inconnu');
+        const b = await req.json().catch(() => ({})); const j = jeuDe(b.jeu); const pack = JEUX[j].packs[b.pack]; if (!pack) return err('Pack inconnu');
         const back = /^https?:\/\//.test(b.retour || '') && new URL(b.retour).host === url.host ? b.retour : url.origin + '/';
         const f = new URLSearchParams({
           mode: 'payment', 'success_url': back + (back.includes('?') ? '&' : '?') + 'achat=ok', 'cancel_url': back + (back.includes('?') ? '&' : '?') + 'achat=annule',
           'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': CURRENCY, 'line_items[0][price_data][unit_amount]': String(pack.cents),
-          'line_items[0][price_data][product_data][name]': `${pack.nom} — ${pack.runes + pack.bonus} runes (VALHOOK)`,
-          'metadata[nom]': nom, 'metadata[pack]': b.pack, 'client_reference_id': nom,
+          'line_items[0][price_data][product_data][name]': `${pack.nom} — ${pack.runes + pack.bonus} ${JEUX[j].monnaie} (${j === 'valhook' ? 'VALHOOK' : j === 'yeet' ? 'Yeet Express' : 'Le Concierge'})`,
+          'metadata[nom]': nom, 'metadata[pack]': b.pack, 'metadata[jeu]': j, 'client_reference_id': nom,
         });
         const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { Authorization: 'Bearer ' + this.env.STRIPE_SECRET, 'Content-Type': 'application/x-www-form-urlencoded' }, body: f });
         const d = await r.json(); if (!r.ok) return err('Stripe : ' + (d.error && d.error.message || 'erreur'), 502);
-        this.sql.exec('INSERT OR IGNORE INTO commandes VALUES (?, ?, ?, ?, ?, ?, ?)', d.id, nom, b.pack, pack.runes + pack.bonus, pack.cents, 'ouverte', Date.now());
+        this.sql.exec('INSERT OR IGNORE INTO commandes VALUES (?, ?, ?, ?, ?, ?, ?)', d.id, nom, j + ':' + b.pack, pack.runes + pack.bonus, pack.cents, 'ouverte', Date.now());
         return json({ url: d.url });
       }
       return err('Route inconnue', 404);
@@ -113,13 +135,15 @@ export class Bank extends DurableObject {
     const ev = JSON.parse(body);
     if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
       const s = ev.data.object; if (s.payment_status !== 'paid') return json({ ok: true, attente: true });
-      const nom = s.metadata && s.metadata.nom, pack = PACKS[s.metadata && s.metadata.pack];
+      const j = jeuDe(s.metadata && s.metadata.jeu);
+      const nom = s.metadata && s.metadata.nom, pack = JEUX[j].packs[s.metadata && s.metadata.pack];
       if (!nom || !pack) return json({ ok: true, ignore: true });
       const o = this.one('SELECT statut FROM commandes WHERE id = ?', s.id);
       if (o && o.statut === 'payee') return json({ ok: true, deja: true });   // jamais créditer deux fois
       const n = pack.runes + pack.bonus;
       this.sql.exec('INSERT INTO commandes VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET statut = ?', s.id, nom, s.metadata.pack, n, s.amount_total || pack.cents, 'payee', Date.now(), 'payee');
-      this.sql.exec('UPDATE comptes SET a_reclamer = a_reclamer + ?, total_achete = total_achete + ? WHERE nom = ?', n, n, nom);
+      if (j === 'valhook') this.sql.exec('UPDATE comptes SET a_reclamer = a_reclamer + ?, total_achete = total_achete + ? WHERE nom = ?', n, n, nom);
+      else this.sql.exec('INSERT INTO soldes (nom, jeu, a_reclamer, total) VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET a_reclamer = a_reclamer + excluded.a_reclamer, total = total + excluded.total', nom, j, n, n);
     }
     return json({ ok: true });
   }

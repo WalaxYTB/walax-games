@@ -71,9 +71,11 @@ export async function login(nom, pass, create) {
 export async function logout() { try { await pushProfile(); await api('deconnexion', { method: 'POST' }); } catch (e) { } forget(); }
 export async function buy(pack) {
   const retour = location.protocol.startsWith('http') && !window.VALHOOK_SERVER ? location.origin + location.pathname : A.base + '/';
-  const d = await api('acheter', { method: 'POST', body: { pack, retour } });
+  // dans le site (cadre) : fenêtre ouverte tout de suite, sinon le navigateur la bloque
+  const win = !window.VALHOOK_OPEN && window.top !== window ? window.open('', '_blank') : null;
+  let d; try { d = await api('acheter', { method: 'POST', body: { pack, retour } }); } catch (e) { if (win) win.close(); throw e; }
   // .exe : on ouvre le navigateur ; site : on y va directement
-  if (window.VALHOOK_OPEN) window.VALHOOK_OPEN(d.url); else if (window.top !== window) window.open(d.url, '_blank'); else location.href = d.url;
+  if (window.VALHOOK_OPEN) window.VALHOOK_OPEN(d.url); else if (win) win.location.href = d.url; else if (window.top !== window) window.open(d.url, '_blank'); else location.href = d.url;
 }
 export const price = c => (c / 100).toLocaleString('fr-CA', { style: 'currency', currency: A.devise.toUpperCase() });
 

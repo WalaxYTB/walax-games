@@ -433,5 +433,14 @@ body.crating .scr{display:none!important}
 <script src="js/meta.js"></script>
 <script src="js/netcos.js"></script>
 <script src="js/menu.js"></script>
+<script src="../../portail/walax-achats.js"></script>
+<script>
+  // Achats Walax : les gemmes payées arrivent ici
+  WalaxAchats.init({ jeu: 'yeet', crediter: n => {
+    const Y = window.Y;
+    if (Y && Y.meta) { Y.meta.gems = (Y.meta.gems || 0) + n; Y.saveMeta(); if (Y.refreshBadges) Y.refreshBadges(); if (Y.menuToast) Y.menuToast('+' + n + ' gemmes'); }
+    else { const m = JSON.parse(localStorage.getItem('yx2-meta') || '{}'); m.gems = (m.gems || 0) + n; localStorage.setItem('yx2-meta', JSON.stringify(m)); }
+  } });
+</script>
 </body>
 </html>

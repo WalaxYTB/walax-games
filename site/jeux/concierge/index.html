@@ -478,5 +478,15 @@ body.cb #eye{filter:hue-rotate(185deg) saturate(1.4)}
   <div id="fade"><div class="t"></div></div>
   <div id="loading"><div class="box"><div class="logo">LE CONCIERGE</div><div class="bar"><i id="loadBar"></i></div><p id="loadTxt">Chargement…</p></div></div>
 </div>
+<script src="../../portail/walax-achats.js"></script>
+<script>
+  // Achats Walax : les gemmes payées sont ajoutées au profil, puis le jeu se recharge
+  WalaxAchats.init({ jeu: 'concierge', crediter: n => {
+    const k = 'concierge-profile-v1' + ((location.search.match(/prof=(\w+)/) || [])[1] || '');
+    const p = JSON.parse(localStorage.getItem(k) || 'null') || { coins: 300, gems: 20 };
+    p.gems = (p.gems || 0) + n; localStorage.setItem(k, JSON.stringify(p));
+    return 'recharger';
+  } });
+</script>
 </body>
 </html>

@@ -21,5 +21,17 @@ Créer `site/jeux/<nouvel-id>/`, ajouter une entrée dans `site/jeux.json` et un
 ## Compte unique
 Le portail et les jeux partagent la session dans `localStorage['valhook_compte']` ({nom, jeton}) et appellent `/api/` (connexion, inscription, moi, reclamer, sauvegarde, acheter). Un jeu peut lire cette clé pour savoir qui est connecté.
 
+## Achats en vrai argent (Stripe) dans un jeu
+Tout passe par le même compte Stripe et le même serveur ; rien à configurer dans Stripe.
+1. Dans `src/bank.js`, ajouter le jeu dans `JEUX` : `<id>: { monnaie: 'gemmes', packs: { p1: { runes: 500, bonus: 0, cents: 499, nom: '...' }, ... } }` (`runes` = quantité de la monnaie du jeu, prix en cents CAD).
+2. Dans le `index.html` du jeu, juste avant `</body>` :
+   ```html
+   <script src="../../portail/walax-achats.js"></script>
+   <script>WalaxAchats.init({ jeu: '<id>', crediter: n => { /* ajoute n à la monnaie premium du jeu et sauvegarde */ } });</script>
+   ```
+   `crediter` peut retourner `'recharger'` si le jeu ne peut pas modifier sa monnaie en direct (on modifie alors le localStorage puis la page se recharge).
+   Un bouton « Acheter des … » apparaît en bas à gauche quand la souris n'est pas capturée ; `WalaxAchats.ouvrir()` ouvre la boutique depuis un bouton du jeu.
+3. Commit + push. Exemples : `site/jeux/yeet/index.html`, `site/jeux/concierge/index.html`. VALHOOK a sa propre boutique (`js/account.js`).
+
 ## Règles de design
 Jamais d'emoji dans les interfaces : icônes dessinées (SVG) et rendu professionnel.
