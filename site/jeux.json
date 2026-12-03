@@ -36,7 +36,8 @@
         "VOXIDE est un jeu de tir à la première personne dans un univers en blocs, pensé pour des parties rapides et nerveuses directement dans le navigateur. En mode Zombies, tu survis à des vagues de plus en plus difficiles, seul ou jusqu'à 4 joueurs en coopération : améliore tes armes à la forge, découvre les secrets de chaque carte et prépare-toi, car un boss apparaît toutes les dix vagues.",
         "En multijoueur, affronte d'autres joueurs sur une vingtaine de cartes en match à mort en équipe, en Domination ou en Capture du drapeau. Le mode classé te fait monter de division à chaque victoire, et les tournois récompensent les meilleurs. En Battle Royale, saute sur la carte, ramasse ton équipement et sois le dernier debout pendant que la zone se referme, en solo, en duo ou en trio.",
         "Plus de 800 cosmétiques sont à débloquer avec le passe de combat, les caisses, les défis et la boutique du jour : skins, camouflages, couteaux, parachutes et émotes."
-      ]
+      ],
+      "webm": true
     },
     {
       "id": "valhook",

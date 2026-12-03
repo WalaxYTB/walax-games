@@ -134,7 +134,7 @@
 
   // ---------- bande-annonce ----------
   function trailer(g) {
-    const v = $('#vplayer'); const src = g.trailer || g.video;
+    const v = $('#vplayer'); const src = vid(g, g.trailer || g.video);
     // une seule vidéo à la fois : on met en pause celles de la page pendant la bande-annonce
     $$('video').forEach(x => { if (x !== v && !x.paused) { x.pause(); x.dataset.rep = '1'; } });
     if (v.getAttribute('src') !== src) v.src = src; v.muted = false; $('#vmodal').hidden = false; v.currentTime = 0; v.play().catch(() => { });
@@ -155,11 +155,16 @@
   const addRecent = id => { try { localStorage.setItem(RK, JSON.stringify([id, ...recents().filter(x => x !== id)].slice(0, 8))); } catch (e) { } };
   const touchDev = matchMedia('(hover: none) and (pointer: coarse)').matches;
 
+  // Vidéos en VP9 (WebM) quand le navigateur sait les lire : même format que YouTube.
+  // Le H.264 (MP4) faisait figer l'affichage chez certains (carte NVIDIA récente + Chrome) jusqu'à un Alt+Tab.
+  const WEBM = (() => { try { return document.createElement('video').canPlayType('video/webm; codecs="vp9"') !== ''; } catch (e) { return false; } })();
+  const vid = (g, u) => u && g.webm && WEBM ? u.replace(/\.mp4$/, '.webm') : u;
+
   // ---------- briques ----------
   const isSoon = g => g.statut === 'bientot';
   const genreTxt = g => g.genre || (catOf(g.categories[0]) || [, ''])[1];
   const badges = g => `<div class="badges">${isSoon(g) ? '<span class="bd soon">Bientôt</span>' : g.nouveau ? '<span class="bd new">Nouveau</span>' : ''}${g.multijoueur ? `<span class="bd r">${I.users} En ligne</span>` : ''}</div>`;
-  const media = g => (g.image ? `<img src="${esc(g.image)}" alt="${esc(g.titre)}" loading="lazy">` : '') + (g.video ? `<video muted loop playsinline preload="none" src="${esc(g.video)}"></video><span class="vtag">${I.play} Aperçu</span>` : '');
+  const media = g => (g.image ? `<img src="${esc(g.image)}" alt="${esc(g.titre)}" loading="lazy">` : '') + (g.video ? `<video muted loop playsinline preload="none" src="${esc(vid(g, g.video))}"></video><span class="vtag">${I.play} Aperçu</span>` : '');
   const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : 'live'}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}${isSoon(g) ? '' : `<span class="cplay">${I.play} Jouer</span>`}</div>
     <div class="ci"><div class="t"><b>${esc(g.titre)}</b><span class="g">${esc(genreTxt(g))}</span></div><small>${esc(g.accroche)}</small>
     <div class="row"><span>${I.users} ${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</span><span>${isSoon(g) ? `${I.clock} Bientôt` : `<em class="live">Jouable</em>`}</span></div></div></article>`;
@@ -220,7 +225,7 @@
         </div>
         <button class="h3win" data-play="${g.id}" aria-label="Jouer à ${esc(g.titre)}">
           <span class="wbar"><i></i><i></i><i></i><b>walaxgames.com / ${esc(g.titre.toLowerCase())}</b></span>
-          <span class="wscr">${g.video ? `<video muted loop playsinline autoplay preload="auto" src="${esc(g.video)}" poster="${esc(g.image || '')}"></video>` : `<img src="${esc(g.image)}" alt="">`}
+          <span class="wscr">${g.video ? `<video muted loop playsinline autoplay preload="auto" src="${esc(vid(g, g.video))}" poster="${esc(g.image || '')}"></video>` : `<img src="${esc(g.image)}" alt="">`}
           <span class="wplay"><span class="bigplay">${I.play}</span><b>Clique pour jouer</b></span></span>
         </button>
       </div></section>` : '';
@@ -269,7 +274,7 @@
       <section class="gh" style="--c:${g.couleur}"><div class="bg">${g.image ? `<img src="${flou(g)}" alt="">` : ''}</div><div class="gtop">
         <div class="crumbs"><a href="./" data-home>Accueil</a>${I.chev}<a href="?cat=${g.categories[0]}" data-cat="${g.categories[0]}">${esc((catOf(g.categories[0]) || [, 'Jeux'])[1])}</a>${I.chev}<span>${esc(g.titre)}</span></div>
         <div class="glay"><div>
-          <div class="stage" id="stage"><div class="launch ${soon ? '' : 'can'}" id="launch">${g.video ? `<video muted loop playsinline autoplay src="${esc(g.video)}" poster="${esc(g.image || '')}"></video>` : bgMedia}
+          <div class="stage" id="stage"><div class="launch ${soon ? '' : 'can'}" id="launch">${g.video ? `<video muted loop playsinline autoplay src="${esc(vid(g, g.video))}" poster="${esc(g.image || '')}"></video>` : bgMedia}
             <div class="lc">${soon ? `<div class="lt">${esc(g.titre)}</div><span class="soonpill">${I.clock} Bientôt disponible</span>` : `<div class="bigplay">${I.play}</div><div class="lt">${esc(g.titre)}</div><div class="ls">Clique pour jouer gratuitement</div>`}</div></div></div>
           <div class="gbar"><h1>${esc(g.titre)}</h1>${g.video ? `<button class="ib" data-tr>${I.film} Bande-annonce</button>` : ''}<button class="ib" id="g-share">${I.share} Partager</button>${soon ? '' : `<button class="ib" id="g-cine">${I.cine} Mode cinéma</button><a class="ib" href="jeux/${g.id}/index.html" target="_blank" rel="noopener">${I.ext} Nouvel onglet</a><button class="ib pri" id="g-full">${I.full} Plein écran</button>`}</div>
         </div>
