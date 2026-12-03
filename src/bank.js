@@ -59,7 +59,8 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS commandes (id TEXT PRIMARY KEY, nom TEXT, pack TEXT, runes INTEGER, cents INTEGER, statut TEXT, quand INTEGER);
       CREATE TABLE IF NOT EXISTS sauvegardes (nom TEXT PRIMARY KEY, profil TEXT, maj INTEGER);
       CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));
-      CREATE TABLE IF NOT EXISTS reinit (h TEXT PRIMARY KEY, nom TEXT, expire INTEGER);`);
+      CREATE TABLE IF NOT EXISTS reinit (h TEXT PRIMARY KEY, nom TEXT, expire INTEGER);
+      CREATE TABLE IF NOT EXISTS pseudos (jeu TEXT, nom_bas TEXT, nom TEXT, cle TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
@@ -87,6 +88,19 @@ export class Bank extends DurableObject {
     try {
       if (path === 'packs' && m === 'GET') { const j = jeuDe(url.searchParams.get('jeu')); return json({ jeu: j, monnaie: JEUX[j].monnaie, packs: JEUX[j].packs, devise: CURRENCY, actif: !!this.env.STRIPE_SECRET }); }
       if (path === 'stripe-webhook' && m === 'POST') return await this.webhook(req);
+      // Pseudos uniques dans un jeu : le premier appareil (clé aléatoire gardée dans sa sauvegarde) qui prend un nom le garde.
+      // Un nom inutilisé depuis 180 jours redevient libre. Changer de nom libère l'ancien.
+      if (path === 'pseudo' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const jeu = String(b.jeu || '').slice(0, 20), cle = String(b.cle || '');
+        const nom = String(b.nom || '').replace(/\s+/g, ' ').trim().slice(0, 14), bas = nom.toLowerCase();
+        if (!/^[a-z0-9_-]{2,20}$/.test(jeu) || !/^[a-f0-9]{16,64}$/.test(cle)) return err('Requête invalide');
+        if (nom.length < 2) return err('Nom : 2 caractères minimum');
+        const now = Date.now(), r = this.one('SELECT cle, maj FROM pseudos WHERE jeu = ? AND nom_bas = ?', jeu, bas);
+        if (r && r.cle !== cle && now - r.maj < 180 * 864e5) return err('Ce nom est déjà pris', 409);
+        this.sql.exec('DELETE FROM pseudos WHERE jeu = ? AND cle = ? AND nom_bas != ?', jeu, cle, bas);
+        this.sql.exec('INSERT OR REPLACE INTO pseudos VALUES (?, ?, ?, ?, ?)', jeu, bas, nom, cle, now);
+        return json({ ok: true, nom });
+      }
       if ((path === 'inscription' || path === 'connexion') && m === 'POST') {
         if (this.limited(ip)) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
         const b = await req.json().catch(() => ({})); const nom = String(b.nom || '').trim(), pass = String(b.pass || '');
