@@ -13,7 +13,7 @@
         "multijoueur"
       ],
       "couleur": "#3ee08a",
-      "statut": "bientot",
+      "statut": "jouable",
       "multijoueur": true,
       "nouveau": true,
       "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter",

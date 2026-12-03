@@ -185,3 +185,37 @@ main{flex:1;width:100%}
 .acc{white-space:nowrap}
 @media (max-width:760px){.acc.out{padding:0 14px;font-size:13px}.sh{flex-direction:column;align-items:flex-start}.filters{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.filters button{white-space:nowrap}.hc h1{font-size:44px}.btn{height:50px;padding:0 20px;font-size:15px}}
 .sh{flex-wrap:wrap}.sh h2{white-space:nowrap}
+
+/* ---- v2.1 : jeux jouables ---- */
+.sh h2 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3ee08a;box-shadow:0 0 0 0 rgba(62,224,138,.6);animation:pulse 1.8s infinite;margin-right:10px;vertical-align:middle}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(62,224,138,.55)}70%{box-shadow:0 0 0 12px rgba(62,224,138,0)}100%{box-shadow:0 0 0 0 rgba(62,224,138,0)}}
+.spots{display:grid;gap:22px}
+.spot{position:relative;display:grid;grid-template-columns:1.35fr 1fr;min-height:340px;border-radius:24px;overflow:hidden;background:var(--s1);border:1px solid var(--line);cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.spot:hover{transform:translateY(-4px);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 2px var(--c),0 0 60px -10px var(--c)}
+.spot .sm{position:relative;overflow:hidden}.spot .sm video,.spot .sm img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.spot:hover .sm video,.spot:hover .sm img{transform:scale(1.04)}
+.spot .sm::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 55%,var(--s1))}
+.spot .sc{position:relative;padding:34px 36px;display:flex;flex-direction:column;justify-content:center;gap:14px;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--c) 18%,transparent),transparent 60%)}
+.spot .sc .kick{align-self:flex-start}.spot .sc .kick i{background:#3ee08a;box-shadow:0 0 12px #3ee08a}
+.spot h3{margin:0;font:900 clamp(34px,4vw,56px)/1 Rubik;letter-spacing:-1px}
+.spot p{margin:0;color:var(--mut);font-size:16px}
+.smodes{display:flex;flex-wrap:wrap;gap:8px}.smodes span{padding:6px 11px;border-radius:999px;font:600 12.5px Rubik;background:rgba(255,255,255,.06);border:1px solid var(--line2)}
+.spot .btn{align-self:flex-start;margin-top:6px}
+.cplay{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:var(--grad);color:#fff;font:800 15px Rubik;opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.cplay svg{width:16px;height:16px;fill:#fff;stroke:none}
+.card.live:hover .cplay,.card.live:focus-visible .cplay{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.row em.live{font-style:normal;color:#3ee08a;font-weight:700;display:inline-flex;align-items:center;gap:6px}.row em.live::before{content:'';width:7px;height:7px;border-radius:50%;background:#3ee08a}
+.gbar a.ib{text-decoration:none}
+.ib.pri{background:var(--grad);border-color:transparent;color:#fff}
+.ib.on{background:rgba(255,255,255,.14)}
+.gload{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;background:rgba(7,8,13,.82);backdrop-filter:blur(6px);transition:opacity .4s}
+.gload.out{opacity:0}.gload b{font:800 18px Rubik}.gload small{color:var(--mut)}
+.spin{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.12);border-top-color:#ff8a1f;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage iframe{z-index:1}
+body.cine .side,body.cine .gbody,body.cine .crumbs,body.cine .wrap .sec{display:none}
+body.cine .glay{grid-template-columns:1fr!important;max-width:min(1500px,calc((100vh - 170px)*16/9));margin:0 auto}
+body.cine .gh .bg{opacity:.15}
+@media (max-width:900px){.spot{grid-template-columns:1fr}.spot .sm{aspect-ratio:16/9}.spot .sm::after{background:linear-gradient(0deg,var(--s1),transparent 50%)}.spot .sc{padding:22px}}
+@media (max-width:760px){.gbar{flex-wrap:wrap}.gbar #g-cine{display:none}}
+@media (max-width:760px){.sh h2 small{display:none}}

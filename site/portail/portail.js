@@ -29,6 +29,8 @@
     map: '<svg viewBox="0 0 24 24"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
+    ext: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
+    cine: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M2.5 9.5h19M2.5 14.5h19"/></svg>',
     home: '<svg viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>',
   };
   const CATS = [['multijoueur', 'Multijoueur', 'users', '#4fa3ff'], ['action', 'Action', 'bolt', '#ff8a1f'], ['tir', 'Tir', 'target', '#3ee08a'], ['horreur', 'Horreur', 'ghost', '#e0413e'], ['coop', 'Coop', 'users', '#ffb020'], ['aventure', 'Aventure', 'map', '#2ec4b6'], ['infiltration', 'Infiltration', 'eye', '#b44dff']];
@@ -93,14 +95,20 @@
     if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); $('#q').focus(); }
   });
 
+  // ---------- récemment joués ----------
+  const RK = 'walax_recents';
+  const recents = () => { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) { return []; } };
+  const addRecent = id => { try { localStorage.setItem(RK, JSON.stringify([id, ...recents().filter(x => x !== id)].slice(0, 8))); } catch (e) { } };
+  const touchDev = matchMedia('(hover: none) and (pointer: coarse)').matches;
+
   // ---------- briques ----------
   const isSoon = g => g.statut === 'bientot';
   const genreTxt = g => g.genre || (catOf(g.categories[0]) || [, ''])[1];
   const badges = g => `<div class="badges">${isSoon(g) ? '<span class="bd soon">Bientôt</span>' : g.nouveau ? '<span class="bd new">Nouveau</span>' : ''}${g.multijoueur ? `<span class="bd r">${I.users} En ligne</span>` : ''}</div>`;
   const media = g => (g.image ? `<img src="${esc(g.image)}" alt="${esc(g.titre)}" loading="lazy">` : '') + (g.video ? `<video muted loop playsinline preload="none" src="${esc(g.video)}"></video><span class="vtag">${I.play} Aperçu</span>` : '');
-  const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : ''}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}</div>
+  const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : 'live'}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}${isSoon(g) ? '' : `<span class="cplay">${I.play} Jouer</span>`}</div>
     <div class="ci"><div class="t"><b>${esc(g.titre)}</b><span class="g">${esc(genreTxt(g))}</span></div><small>${esc(g.accroche)}</small>
-    <div class="row"><span>${I.users} ${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</span><span>${I.globe} Navigateur</span></div></div></article>`;
+    <div class="row"><span>${I.users} ${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</span><span>${isSoon(g) ? `${I.clock} Bientôt` : `<em class="live">Jouable</em>`}</span></div></div></article>`;
   function bindCards(root) {
     $$('.card[data-id]', root).forEach(c => {
       c.onclick = () => go({ jeu: c.dataset.id }); c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
@@ -145,17 +153,24 @@
   function home() {
     document.title = 'Walax Games — Jeux gratuits en ligne'; renderNav('');
     const feat = JEUX.filter(g => g.image);
-    const list = JEUX.filter(g => filter === 'tous' || g.categories.includes(filter));
+    const list = JEUX.filter(g => filter === 'tous' || g.categories.includes(filter)).sort((a, b) => isSoon(a) - isSoon(b));
+    const live = JEUX.filter(g => !isSoon(g));
+    const spot = () => live.length ? `<section class="sec"><div class="sh"><h2><span class="dot"></span>Joue maintenant <small>Gratuit, sans téléchargement</small></h2></div><div class="spots">${live.map(g => `<article class="spot rv" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="sm">${g.video ? `<video muted loop playsinline autoplay preload="metadata" src="${esc(g.video)}" poster="${esc(g.image)}"></video>` : `<img src="${esc(g.image)}" alt="">`}</div>
+      <div class="sc"><span class="kick"><i></i>Disponible maintenant</span><h3>${esc(g.titre)}</h3><p>${esc(g.accroche)}</p>${g.modes ? `<div class="smodes">${g.modes.slice(0, 4).map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}<button class="btn pri">${I.play} Jouer gratuitement</button></div></article>`).join('')}</div></section>` : '';
+    const rec = recents().map(id => JEUX.find(g => g.id === id && !isSoon(g))).filter(Boolean);
+    const recentRow = () => rec.length && live.length > 1 ? `<section class="sec"><div class="sh"><h2>Continuer à jouer</h2></div><div class="rail">${rec.map(card).join('')}</div></section>` : '';
     const genres = CATS.map(c => [c, JEUX.filter(g => g.categories.includes(c[0])).length]).filter(x => x[1]);
     $('#view').innerHTML = `
       <section class="hero" id="hero">${feat.map((g, i) => `<div class="hs ${i ? '' : 'on'}" data-i="${i}">${g.video ? `<video muted loop playsinline preload="${i ? 'none' : 'auto'}" src="${esc(g.video)}" poster="${esc(g.image)}"></video>` : `<img src="${esc(g.image)}" alt="">`}
-        <div class="hc"><span class="kick ${isSoon(g) ? 'soon' : ''}"><i></i>${isSoon(g) ? 'Bientôt disponible' : g.nouveau ? 'Nouveau sur Walax' : 'À la une'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p>
+        <div class="hc"><span class="kick ${isSoon(g) ? 'soon' : ''}"><i></i>${isSoon(g) ? 'Bientôt disponible' : 'Jouable maintenant · Gratuit'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p>
         <div class="meta"><span class="chip">${I.tag} ${esc(genreTxt(g))}</span><span class="chip">${I.users} ${esc(g.joueurs || 'Solo')}</span><span class="chip">${I.globe} Gratuit dans le navigateur</span></div>
         <div class="btns">${isSoon(g) ? `<button class="btn pri" data-go="${g.id}">Découvrir le jeu ${I.chev}</button>` : `<button class="btn pri" data-go="${g.id}">${I.play} Jouer gratuitement</button>`}${g.video ? `<button class="btn ghost" data-tr="${g.id}">${I.film} Voir la bande-annonce</button>` : ''}</div></div></div>`).join('')}
         <button class="sound" id="snd" hidden aria-label="Son">${I.mute}</button>
         <div class="hsel">${feat.map((g, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(g.titre)}"><img src="${esc(g.image)}" alt=""><span>${esc(g.titre)}</span><i></i></button>`).join('')}</div>
       </section>
       <div class="wrap">
+        ${spot()}
+        ${recentRow()}
         <section class="sec" id="jeux"><div class="sh"><h2>Nos jeux <small>${JEUX.length} jeux</small></h2>
           <div class="filters"><button data-f="tous" class="${filter === 'tous' ? 'on' : ''}">Tous</button>${genres.map(([c]) => `<button data-f="${c[0]}" class="${filter === c[0] ? 'on' : ''}">${c[1]}</button>`).join('')}</div></div>
           ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Aucun jeu dans cette catégorie pour le moment.</div>'}</section>
@@ -181,10 +196,11 @@
     snd.onclick = () => { muted = !muted; const v = $('video', sls[k]); if (v) v.muted = muted; snd.innerHTML = muted ? I.mute : I.vol; };
     const v0 = $('video', sls[0]); if (v0 && !v0.duration) v0.addEventListener('loadedmetadata', () => k === 0 && set(0), { once: true });
     if (sls.length) set(0);
-    $$('[data-go]').forEach(b => b.onclick = () => go({ jeu: b.dataset.go }));
+    $$('[data-go]').forEach(b => b.onclick = () => { const g = JEUX.find(x => x.id === b.dataset.go); go({ jeu: b.dataset.go, play: g && !isSoon(g) ? 1 : 0 }); });
     $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(g => g.id === b.dataset.tr)));
     $$('.filters button').forEach(b => b.onclick = () => { filter = b.dataset.f; const y = scrollY; home(); scrollTo(0, y); });
     $$('.genre').forEach(t => t.onclick = () => go({ cat: t.dataset.c }));
+    $$('.spot').forEach(t => { t.onclick = () => go({ jeu: t.dataset.id, play: 1 }); t.onkeydown = e => { if (e.key === 'Enter') t.click(); }; });
     $('#p-acc').onclick = () => accountModal();
     bindCards($('#view')); reveal($('#view')); pushAds();
   }
@@ -201,8 +217,10 @@
   }
 
   // ---------- page de jeu ----------
-  function gamePage(g) {
-    pauseHero(); renderNav(''); document.title = g.titre + ' — Joue gratuitement sur Walax Games';
+  function setMeta(desc) { let m = $('meta[name="description"]'); if (m) m.content = desc; }
+  function gamePage(g, autoplay) {
+    pauseHero(); renderNav(''); document.title = g.titre + (isSoon(g) ? ' — Bientôt sur Walax Games' : ' — Joue gratuitement en ligne | Walax Games');
+    setMeta(g.titre + ' : ' + g.description);
     const soon = isSoon(g), others = JEUX.filter(x => x.id !== g.id);
     const bgMedia = g.image ? `<img src="${esc(g.image)}" alt="">` : '';
     $('#view').innerHTML = `
@@ -211,7 +229,7 @@
         <div class="glay"><div>
           <div class="stage" id="stage"><div class="launch ${soon ? '' : 'can'}" id="launch">${g.video ? `<video muted loop playsinline autoplay src="${esc(g.video)}" poster="${esc(g.image || '')}"></video>` : bgMedia}
             <div class="lc">${soon ? `<div class="lt">${esc(g.titre)}</div><span class="soonpill">${I.clock} Bientôt disponible</span>` : `<div class="bigplay">${I.play}</div><div class="lt">${esc(g.titre)}</div><div class="ls">Clique pour jouer gratuitement</div>`}</div></div></div>
-          <div class="gbar"><h1>${esc(g.titre)}</h1>${g.video ? `<button class="ib" data-tr>${I.film} Bande-annonce</button>` : ''}<button class="ib" id="g-share">${I.share} Partager</button>${soon ? '' : `<button class="ib" id="g-full">${I.full} Plein écran</button>`}</div>
+          <div class="gbar"><h1>${esc(g.titre)}</h1>${g.video ? `<button class="ib" data-tr>${I.film} Bande-annonce</button>` : ''}<button class="ib" id="g-share">${I.share} Partager</button>${soon ? '' : `<button class="ib" id="g-cine">${I.cine} Mode cinéma</button><a class="ib" href="jeux/${g.id}/index.html" target="_blank" rel="noopener">${I.ext} Nouvel onglet</a><button class="ib pri" id="g-full">${I.full} Plein écran</button>`}</div>
         </div>
         <aside class="side"><div class="panel"><h3>En bref</h3><div class="facts">
           <div class="fact"><span class="fi">${I.tag}</span><div><small>Genre</small><b>${esc(genreTxt(g))}</b></div></div>
@@ -228,21 +246,32 @@
     const tr = $('[data-tr]'); if (tr) tr.onclick = () => trailer(g);
     $('#g-share').onclick = async () => { const u = location.origin + '/?jeu=' + g.id; try { if (navigator.share) await navigator.share({ title: g.titre, url: u }); else { await navigator.clipboard.writeText(u); toast('Lien copié'); } } catch (e) { } };
     if (!soon) {
-      $('#launch').onclick = () => { $('#stage').innerHTML = `<iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`; setTimeout(() => { const f = $('#stage iframe'); f && f.focus(); }, 300); };
+      $('#launch').onclick = () => {
+        addRecent(g.id);
+        if (touchDev && innerWidth < 900) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
+        const st = $('#stage');
+        st.insertAdjacentHTML('beforeend', `<div class="gload"><div class="spin"></div><b>Chargement de ${esc(g.titre)}</b><small>Le premier lancement peut prendre quelques secondes</small></div><iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`);
+        const f = $('iframe', st); f.onload = () => { const l = $('#launch'); l && l.remove(); const gl = $('.gload', st); gl && gl.classList.add('out'); setTimeout(() => gl && gl.remove(), 400); f.focus(); };
+        if (st.getBoundingClientRect().top < 0 || st.getBoundingClientRect().bottom > innerHeight) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      $('#g-cine').onclick = () => { document.body.classList.toggle('cine'); $('#g-cine').classList.toggle('on'); if (document.body.classList.contains('cine')) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      if (autoplay && !(touchDev && innerWidth < 900)) setTimeout(() => $('#launch') && $('#launch').click(), 60);
       $('#g-full').onclick = () => { const s = $('#stage'); if (!s.querySelector('iframe')) $('#launch').click(); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
     }
     bindCards($('#view')); reveal($('#view')); pushAds(); scrollTo(0, 0);
   }
 
   // ---------- routeur ----------
-  function route() {
+  function route(play) {
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
     const g = JEUX.find(x => x.id === id);
-    if (g) gamePage(g); else if (cat) catPage(cat); else { home(); if (location.hash === '#jeux') setTimeout(() => $('#jeux').scrollIntoView(), 50); }
+    document.body.classList.remove('cine');
+    if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
+    if (g) gamePage(g, play); else if (cat) catPage(cat); else { home(); if (location.hash === '#jeux') setTimeout(() => $('#jeux').scrollIntoView(), 50); }
     $('#top').classList.toggle('solid', scrollY > 30);
   }
-  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : location.pathname; history.pushState(null, '', u); route(); if (!o.jeu && !o.cat) scrollTo(0, 0); }
-  addEventListener('popstate', route);
+  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  addEventListener('popstate', () => route());
   $$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.nav ? { cat: a.dataset.nav } : {}); }));
   $('#yr').textContent = new Date().getFullYear();
 
