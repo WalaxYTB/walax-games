@@ -193,5 +193,23 @@
     try { const m = sessionStorage.getItem('wa-msg'); if (m) { sessionStorage.removeItem('wa-msg'); setTimeout(() => toast(m), 800); } } catch (e) { }
     setTimeout(reclamer, 1200);   // au lancement du jeu (seulement si connecté)
   }
+  // ---------- Avertissement : le navigateur n'utilise pas la carte graphique (rendu logiciel = jeu à ~10 FPS) ----------
+  function verifGPU() {
+    try {
+      if (sessionStorage.getItem('wa-gpu-vu')) return;
+      const gl = document.createElement('canvas').getContext('webgl'); if (!gl) return;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info'); const r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '';
+      try { const l = gl.getExtension('WEBGL_lose_context'); l && l.loseContext(); } catch (e) { }
+      if (!/SwiftShader|Basic Render|llvmpipe|Software/i.test(r)) return;
+      sessionStorage.setItem('wa-gpu-vu', '1');
+      const d = document.createElement('div'); d.id = 'wa-gpu'; d.setAttribute('translate', 'no');
+      d.innerHTML = FR
+        ? '<b>Ton navigateur n\'utilise pas ta carte graphique</b><span>Le jeu va être très lent. Ferme complètement le navigateur et rouvre-le. Si ça continue : Paramètres du navigateur, Système, active « Utiliser l\'accélération graphique », puis redémarre l\'ordinateur.</span><button>OK</button>'
+        : '<b>Your browser is not using your graphics card</b><span>The game will be very slow. Fully close and reopen your browser. If it continues: browser Settings, System, turn on "Use graphics acceleration", then restart your computer.</span><button>OK</button>';
+      const st = document.createElement('style'); st.textContent = '#wa-gpu{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:2147483002;width:min(560px,92vw);display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:#2a0f16;border:1px solid #ff5a6e;color:#fff;font:500 13.5px/1.45 Rubik,Nunito,system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.5)}#wa-gpu b{font-size:15px}#wa-gpu span{color:#ffd9de}#wa-gpu button{align-self:flex-end;height:34px;padding:0 16px;border:0;border-radius:9px;background:#ff5a6e;color:#fff;font:800 13px Rubik,Nunito,system-ui,sans-serif;cursor:pointer}';
+      document.head.appendChild(st); document.body.appendChild(d); d.querySelector('button').onclick = () => d.remove();
+    } catch (e) { }
+  }
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(verifGPU, 1500)); else setTimeout(verifGPU, 1500);
   window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus };
 })();
