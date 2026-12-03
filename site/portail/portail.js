@@ -285,14 +285,14 @@
     if (!soon) {
       $('#launch').onclick = () => {
         addRecent(g.id);
-        if (touchDev && innerWidth < 900) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
+        if (touchDev && Math.min(innerWidth, innerHeight) < 600) { location.href = 'jeux/' + g.id + '/index.html'; return; }   // sur téléphone : le jeu en plein page
         const st = $('#stage');
         st.insertAdjacentHTML('beforeend', `<div class="gload"><div class="spin"></div><b>Chargement de ${esc(g.titre)}</b><small>Le premier lancement peut prendre quelques secondes</small></div><iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`);
         const f = $('iframe', st); f.onload = () => { const l = $('#launch'); l && l.remove(); const gl = $('.gload', st); gl && gl.classList.add('out'); setTimeout(() => gl && gl.remove(), 400); f.focus(); };
         if (st.getBoundingClientRect().top < 0 || st.getBoundingClientRect().bottom > innerHeight) st.scrollIntoView({ behavior: 'smooth', block: 'center' });
       };
       $('#g-cine').onclick = () => { document.body.classList.toggle('cine'); $('#g-cine').classList.toggle('on'); if (document.body.classList.contains('cine')) $('#stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
-      if (autoplay && !(touchDev && innerWidth < 900)) setTimeout(() => $('#launch') && $('#launch').click(), 60);
+      if (autoplay && !(touchDev && Math.min(innerWidth, innerHeight) < 600)) setTimeout(() => $('#launch') && $('#launch').click(), 60);
       $('#g-full').onclick = () => { const s = $('#stage'); if (!s.querySelector('iframe')) $('#launch').click(); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
     }
     bindCards($('#view')); reveal($('#view')); pushAds(); scrollTo(0, 0);
