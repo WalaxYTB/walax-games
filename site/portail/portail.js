@@ -83,6 +83,7 @@
     const showHero = cat === 'tous' && !q && feat.length;
     $('#view').innerHTML = (showHero ? `<section class="hero">${feat.map((g, i) => `<div class="sl ${i ? '' : 'on'}"><img src="${esc(g.image)}" alt=""><div class="hc"><span class="kick">${g.nouveau ? 'Nouveau' : 'À la une'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p><button class="play" data-play="${g.id}">${I.play} Jouer gratuitement</button></div></div>`).join('')}<div class="dots">${feat.map((g, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(g.titre)}"></button>`).join('')}</div></section>` : '')
       + `<section class="sec"><h2>${cat === 'tous' ? 'Tous les jeux' : CATS.find(c => c[0] === cat)[1]} <small>${playable.length} jeu${playable.length > 1 ? 'x' : ''}</small></h2>${playable.length ? `<div class="grid">${playable.map(card).join('')}</div>` : '<div class="empty">Aucun jeu ne correspond.</div>'}</section>`
+      + adSlot(C.blocBanniere, 970, 90)
       + (soon.length ? `<section class="sec"><h2>Bientôt sur Walax Games</h2><div class="grid">${soon.map(card).join('')}</div></section>` : '');
     bindCards($('#view')); $('#view').querySelectorAll('[data-play]').forEach(b => b.onclick = () => go(b.dataset.play));
     if (showHero && feat.length > 1) {
@@ -91,6 +92,7 @@
       ds.forEach(d => d.onclick = () => { set(+d.dataset.i); clearInterval(heroT); heroT = setInterval(() => set((k + 1) % sls.length), 6500); });
       heroT = setInterval(() => set((k + 1) % sls.length), 6500);
     }
+    pushAds();
   }
   function adSlot(slot, w, h) {
     if (!slot || !C.adsClient) return '';
