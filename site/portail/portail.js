@@ -71,18 +71,18 @@
   // ---------- rendu ----------
   const thumb = g => g.image ? `<img src="${esc(g.image)}" alt="${esc(g.titre)}" loading="lazy">` : `<div class="art" style="--c:${g.couleur}"><b>${esc(g.titre)}</b></div>`;
   const badges = g => `<div class="badges">${g.statut === 'bientot' ? '<span class="bd soon">Bientôt</span>' : ''}${g.nouveau && g.statut !== 'bientot' ? '<span class="bd new">Nouveau</span>' : ''}${g.multijoueur ? `<span class="bd mp">${I.users} En ligne</span>` : ''}</div>`;
-  const card = g => `<div class="card ${g.statut === 'bientot' ? 'soon' : ''}" style="--c:${g.couleur}" data-id="${g.id}"><div class="thumb">${badges(g)}${thumb(g)}${g.statut !== 'bientot' ? `<div class="pov"><span>${I.play}</span></div>` : ''}</div><div class="ci"><b>${esc(g.titre)}</b><small>${esc(g.accroche)}</small></div></div>`;
+  const card = g => `<div class="card ${g.statut === 'bientot' ? 'is-soon' : ''}" style="--c:${g.couleur}" data-id="${g.id}"><div class="thumb">${badges(g)}${thumb(g)}${g.statut !== 'bientot' ? `<div class="pov"><span>${I.play}</span></div>` : ''}</div><div class="ci"><b>${esc(g.titre)}</b><small>${esc(g.accroche)}</small></div></div>`;
   function renderCats() { $('#cats').innerHTML = CATS.map(([id, n, ic]) => `<button class="${cat === id ? 'on' : ''}" data-c="${id}">${I[ic]}${n}</button>`).join(''); $('#cats').querySelectorAll('button').forEach(b => b.onclick = () => { cat = b.dataset.c; go(''); }); }
   function filtered() { return JEUX.filter(g => (cat === 'tous' || g.categories.includes(cat)) && (!q || (g.titre + ' ' + g.accroche + ' ' + g.categories.join(' ')).toLowerCase().includes(q))); }
-  function bindCards(root) { root.querySelectorAll('.card:not(.soon), .mini[data-id]').forEach(c => c.onclick = () => go(c.dataset.id)); }
+  function bindCards(root) { root.querySelectorAll('.card, .mini[data-id]').forEach(c => c.onclick = () => go(c.dataset.id)); }
 
   function home() {
     document.title = 'Walax Games — Jeux gratuits en ligne'; clearInterval(heroT);
-    const feat = JEUX.filter(g => g.statut === 'jouable' && g.image);
+    const feat = JEUX.filter(g => g.image);
     const list = filtered(); const playable = list.filter(g => g.statut === 'jouable'), soon = list.filter(g => g.statut !== 'jouable');
     const showHero = cat === 'tous' && !q && feat.length;
-    $('#view').innerHTML = (showHero ? `<section class="hero">${feat.map((g, i) => `<div class="sl ${i ? '' : 'on'}"><img src="${esc(g.image)}" alt=""><div class="hc"><span class="kick">${g.nouveau ? 'Nouveau' : 'À la une'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p><button class="play" data-play="${g.id}">${I.play} Jouer gratuitement</button></div></div>`).join('')}<div class="dots">${feat.map((g, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(g.titre)}"></button>`).join('')}</div></section>` : '')
-      + `<section class="sec"><h2>${cat === 'tous' ? 'Tous les jeux' : CATS.find(c => c[0] === cat)[1]} <small>${playable.length} jeu${playable.length > 1 ? 'x' : ''}</small></h2>${playable.length ? `<div class="grid">${playable.map(card).join('')}</div>` : '<div class="empty">Aucun jeu ne correspond.</div>'}</section>`
+    $('#view').innerHTML = (showHero ? `<section class="hero">${feat.map((g, i) => `<div class="sl ${i ? '' : 'on'}"><img src="${esc(g.image)}" alt=""><div class="hc"><span class="kick">${g.statut === 'bientot' ? 'Bientôt disponible' : g.nouveau ? 'Nouveau' : 'À la une'}</span><h1>${esc(g.titre)}</h1><p>${esc(g.description)}</p><button class="play" data-play="${g.id}">${g.statut === 'bientot' ? 'Découvrir le jeu' : I.play + ' Jouer gratuitement'}</button></div></div>`).join('')}<div class="dots">${feat.map((g, i) => `<button class="${i ? '' : 'on'}" data-i="${i}" aria-label="${esc(g.titre)}"></button>`).join('')}</div></section>` : '')
+      + (playable.length || !soon.length ? `<section class="sec"><h2>${cat === 'tous' ? 'Tous les jeux' : CATS.find(c => c[0] === cat)[1]} <small>${playable.length} jeu${playable.length > 1 ? 'x' : ''}</small></h2>${playable.length ? `<div class="grid">${playable.map(card).join('')}</div>` : '<div class="empty">Aucun jeu ne correspond.</div>'}</section>` : '')
       + adSlot(C.blocBanniere, 970, 90)
       + (soon.length ? `<section class="sec"><h2>Bientôt sur Walax Games</h2><div class="grid">${soon.map(card).join('')}</div></section>` : '');
     bindCards($('#view')); $('#view').querySelectorAll('[data-play]').forEach(b => b.onclick = () => go(b.dataset.play));
@@ -103,18 +103,19 @@
     clearInterval(heroT); document.title = g.titre + ' — Joue gratuitement sur Walax Games';
     const others = JEUX.filter(x => x.id !== g.id);
     $('#view').innerHTML = `<div class="gp"><div>
-        <div class="stage" id="stage"><div class="launch" id="launch">${g.image ? `<img src="${esc(g.image)}" alt="">` : `<div class="art" style="--c:${g.couleur};position:absolute;inset:0"></div>`}<div class="lc"><h1>${esc(g.titre)}</h1><button class="play">${I.play} Jouer</button></div></div></div>
-        <div class="gbar"><button class="ib" id="g-back">${I.back} Accueil</button><h1>${esc(g.titre)}</h1><button class="ib" id="g-full">${I.full} Plein écran</button></div>
+        <div class="stage" id="stage"><div class="launch" id="launch">${g.image ? `<img src="${esc(g.image)}" alt="">` : `<div class="art" style="--c:${g.couleur};position:absolute;inset:0"></div>`}<div class="lc"><h1>${esc(g.titre)}</h1>${g.statut === 'bientot' ? '<span class="soonbig">Bientôt disponible</span>' : `<button class="play">${I.play} Jouer</button>`}</div></div></div>
+        <div class="gbar"><button class="ib" id="g-back">${I.back} Accueil</button><h1>${esc(g.titre)}</h1>${g.statut === 'bientot' ? '' : `<button class="ib" id="g-full">${I.full} Plein écran</button>`}</div>
         <div class="tags">${g.categories.map(c => `<span class="tag">${esc(c)}</span>`).join('')}</div>
         <div class="desc">${esc(g.description)}</div>${g.controles ? `<div class="ctl">${I.keys} ${esc(g.controles)}</div>` : ''}
         ${adSlot(C.blocBanniere, 728, 90)}
-      </div><aside class="side">${adSlot(C.blocCote, 300, 250)}<h3 style="margin-top:6px">Autres jeux</h3>${others.map(o => `<div class="mini" ${o.statut === 'jouable' ? `data-id="${o.id}"` : ''}><div class="t">${thumb(o)}</div><div><b>${esc(o.titre)}</b><small>${o.statut === 'jouable' ? esc(o.accroche) : 'Bientôt'}</small></div></div>`).join('')}</aside></div>`;
+      </div><aside class="side">${adSlot(C.blocCote, 300, 250)}<h3 style="margin-top:6px">Autres jeux</h3>${others.map(o => `<div class="mini" data-id="${o.id}"><div class="t">${thumb(o)}</div><div><b>${esc(o.titre)}</b><small>${o.statut === 'jouable' ? esc(o.accroche) : 'Bientôt'}</small></div></div>`).join('')}</aside></div>`;
+    if (g.statut === 'bientot') { $('#launch').style.cursor = 'default'; $('#g-back').onclick = () => go(''); bindCards($('#view')); pushAds(); scrollTo(0, 0); return; }
     $('#launch').onclick = () => { $('#stage').innerHTML = `<iframe src="jeux/${g.id}/index.html" allow="fullscreen; autoplay; gamepad; clipboard-write; microphone; pointer-lock" allowfullscreen></iframe>`; setTimeout(() => { const f = $('#stage iframe'); f && f.focus(); }, 300); };
     $('#g-back').onclick = () => go('');
     $('#g-full').onclick = () => { const s = $('#stage'); if (!s.querySelector('iframe')) $('#launch').click(); (s.requestFullscreen || s.webkitRequestFullscreen).call(s); };
     bindCards($('#view')); pushAds(); scrollTo(0, 0);
   }
-  function route() { const id = new URLSearchParams(location.search).get('jeu'); const g = JEUX.find(x => x.id === id && x.statut === 'jouable'); renderCats(); if (g) gamePage(g); else home(); }
+  function route() { const id = new URLSearchParams(location.search).get('jeu'); const g = JEUX.find(x => x.id === id); renderCats(); if (g) gamePage(g); else home(); }
   function go(id) { history.pushState(null, '', id ? '?jeu=' + id : location.pathname); route(); }
   addEventListener('popstate', route);
   $('#q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); if (new URLSearchParams(location.search).get('jeu')) history.pushState(null, '', location.pathname); renderCats(); home(); });

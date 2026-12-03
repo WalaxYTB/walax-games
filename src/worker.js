@@ -12,6 +12,17 @@ const MAX_BYTES = 4096;
 const TOPIC = /^[a-z][a-z0-9_.-]{0,47}$/;
 const ROOMNAME = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
 
+let cacheStatuts = { t: 0, v: {} };
+async function statuts(env, url) {
+  if (Date.now() - cacheStatuts.t < 30000) return cacheStatuts.v;
+  try {
+    const r = await env.ASSETS.fetch(new Request(url.origin + '/jeux.json'));
+    const d = await r.json(); const v = {}; for (const g of d.jeux || []) v[g.id] = g.statut;
+    cacheStatuts = { t: Date.now(), v };
+  } catch (e) { }
+  return cacheStatuts.v;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -28,6 +39,13 @@ export default {
       const r = await env.BANK.get(env.BANK.idFromName('banque')).fetch(request);
       const h = new Headers(r.headers); for (const k in CORS) h.set(k, CORS[k]);
       return new Response(r.body, { status: r.status, headers: h });
+    }
+    // Jeu marqué « bientot » dans jeux.json : sa page de jeu renvoie vers la fiche du site
+    // (aperçu pour Cédrik : ajouter ?apercu à l'adresse du jeu)
+    const m = url.pathname.match(/^\/jeux\/([a-z0-9_-]+)(\/(index\.html)?)?$/i);
+    if (m && !url.searchParams.has('apercu')) {
+      const st = await statuts(env, url);
+      if (st[m[1]] === 'bientot') return Response.redirect(url.origin + '/?jeu=' + m[1], 302);
     }
     return env.ASSETS.fetch(request);
   },

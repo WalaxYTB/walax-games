@@ -13,7 +13,7 @@
         "multijoueur"
       ],
       "couleur": "#f2b34c",
-      "statut": "jouable",
+      "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
       "controles": "ZQSD / WASD pour bouger, souris pour viser, clic pour lancer, Échap pour le menu"
@@ -30,7 +30,7 @@
         "multijoueur"
       ],
       "couleur": "#f5a524",
-      "statut": "jouable",
+      "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
       "controles": "ZQSD / WASD, souris, E pour interagir"
@@ -47,7 +47,7 @@
         "multijoueur"
       ],
       "couleur": "#ff8a1f",
-      "statut": "jouable",
+      "statut": "bientot",
       "multijoueur": true,
       "nouveau": false,
       "controles": "ZQSD / WASD, souris, clic pour lancer"
@@ -64,7 +64,7 @@
         "multijoueur"
       ],
       "couleur": "#3ee08a",
-      "statut": "jouable",
+      "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
       "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter"
@@ -81,7 +81,7 @@
         "multijoueur"
       ],
       "couleur": "#e0413e",
-      "statut": "jouable",
+      "statut": "bientot",
       "multijoueur": true,
       "nouveau": true,
       "controles": "WASD / ZQSD, souris, E interagir, F lampe, Maj courir, C s'accroupir, V parler, Échap pour les réglages"
