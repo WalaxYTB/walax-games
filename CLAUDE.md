@@ -12,7 +12,7 @@ Site de jeux de Cédrik (style Kizi). Un Worker Cloudflare (nom « valhook ») s
 
 ## Mettre à jour un jeu
 1. Remplacer le contenu de `site/jeux/<id>/` par la nouvelle version du jeu (dossier complet, `index.html` à la racine).
-2. Si le jeu était « bientot », passer `statut` à `jouable` dans `site/jeux.json` et ajouter `site/img/<id>.jpg`.
+2. Si le jeu était « bientot », passer `statut` à `jouable` dans `site/jeux.json`, ajouter `site/img/<id>.jpg`, et ENLEVER ses deux lignes de `run_worker_first` dans `wrangler.toml` (un jeu jouable doit être servi sans passer par le Worker : 0 requête comptée sur le forfait gratuit).
 3. Commit + push sur `main` : Cloudflare redéploie tout seul en 1 à 2 minutes.
 
 ## Ajouter un nouveau jeu
@@ -39,3 +39,6 @@ Jamais d'emoji dans les interfaces : icônes dessinées (SVG) et rendu professio
 ## Monnaie infinie : retirée pour de bon
 L'option test de monnaie infinie a été retirée de tous les jeux (VALHOOK, VOXIDE, SIGNAL 13, Yeet Express). Ne jamais la remettre : aucun bouton ou réglage « monnaie infinie », « illimitée » ou « mode test » dans les paramètres ni dans la boutique.
 Avant de publier une mise à jour d'un jeu, faire un `git pull` et partir de la version actuelle du dépôt, pour ne pas écraser ce retrait ni les achats Stripe déjà intégrés (le script `walax-achats.js` juste avant `</body>`).
+
+## Forfait gratuit Cloudflare (100 000 requêtes Worker par jour)
+Les fichiers des jeux sont gratuits et illimités ; seules comptent les routes `/api/*` et les pages listées dans `run_worker_first`. Ne pas ajouter d'appels réguliers au serveur (minuteries, vérification à chaque focus) : `walax-achats.js` ne vérifie les achats qu'au lancement du jeu et au retour d'un paiement, et garde les offres en cache 30 minutes.

@@ -6,8 +6,15 @@ compatibility_date = "2025-06-01"
 [assets]
 directory = "./site"
 binding = "ASSETS"
-# Le Worker passe en premier sur les pages de jeu (pour bloquer les jeux « bientot »)
-run_worker_first = ["/jeux/*/", "/jeux/*/index.html"]
+# Le Worker passe en premier SEULEMENT sur les pages des jeux « bientot » (pour les bloquer).
+# Les jeux jouables sont servis directement : 0 requête comptée, et ils restent jouables même si la limite gratuite est atteinte.
+# Quand un jeu passe « jouable » dans site/jeux.json, enlever ses deux lignes ici.
+run_worker_first = [
+  "/jeux/valhook/", "/jeux/valhook/index.html",
+  "/jeux/concierge/", "/jeux/concierge/index.html",
+  "/jeux/yeet/", "/jeux/yeet/index.html",
+  "/jeux/signal13/", "/jeux/signal13/index.html",
+]
 
 # Une salle multijoueur = un Durable Object
 [[durable_objects.bindings]]

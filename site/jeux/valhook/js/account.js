@@ -37,7 +37,7 @@ export async function initAccount() {
   const q = new URLSearchParams(location.search);
   if (q.has('achat')) { const ok = q.get('achat') === 'ok'; history.replaceState(null, '', location.pathname); if (ok) setTimeout(claim, 1500); else emit('toast', 'Achat annulé', 'warn'); }
   // retour de la page de paiement (ou d'un autre appareil) : on vérifie quand la fenêtre reprend le focus
-  window.addEventListener('focus', () => { if (A.jeton && Date.now() - (A.lastClaim || 0) > 4000) claim(); });
+  window.addEventListener('focus', () => { if (A.jeton && A.attente && Date.now() - A.attente < 30 * 60e3 && Date.now() - (A.lastClaim || 0) > 4000) claim(); });
   G.onProfileSaved = () => { if (!A.jeton) return; clearTimeout(A.sync); A.sync = setTimeout(pushProfile, 4000); };
 }
 
@@ -72,6 +72,7 @@ export async function logout() { try { await pushProfile(); await api('deconnexi
 export async function buy(pack) {
   const retour = location.protocol.startsWith('http') && !window.VALHOOK_SERVER ? location.origin + location.pathname : A.base + '/';
   // dans le site (cadre) : fenêtre ouverte tout de suite, sinon le navigateur la bloque
+  A.attente = Date.now();
   const win = !window.VALHOOK_OPEN && window.top !== window ? window.open('', '_blank') : null;
   let d; try { d = await api('acheter', { method: 'POST', body: { pack, retour } }); } catch (e) { if (win) win.close(); throw e; }
   // .exe : on ouvre le navigateur ; site : on y va directement

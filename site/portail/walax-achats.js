@@ -96,7 +96,7 @@
   async function acheter(pack, btn) {
     readS(); if (!W.S.jeton) { const e = document.getElementById('wa-e'); if (e) e.textContent = t('login1', "Connecte-toi d'abord."); return; }
     // fenêtre ouverte tout de suite (sinon le navigateur bloque la fenêtre de paiement)
-    const win = window.open('', '_blank'); btn.disabled = true; btn.textContent = t('Ouverture…', 'Ouverture…');
+    W.attente = Date.now(); const win = window.open('', '_blank'); btn.disabled = true; btn.textContent = t('Ouverture…', 'Ouverture…');
     try {
       const retour = location.origin + location.pathname;
       const d = await api('acheter', { jeu: W.cfg.jeu, pack, retour });
@@ -125,11 +125,12 @@
       const b = document.createElement('button'); b.id = 'wa-btn'; b.innerHTML = ICON.gem + '<span>' + t('Acheter des', 'Acheter des') + ' gemmes</span>'; b.onclick = ouvrir; document.body.appendChild(b);
       setInterval(() => b.classList.toggle('on', !document.pointerLockElement && !ov.classList.contains('on') && (!W.cfg.visible || W.cfg.visible())), 400);
     }
-    addEventListener('focus', () => { if (Date.now() - W.last > 4000) reclamer(); });
+    // on ne vérifie au retour sur l'onglet que si un paiement a été lancé (moins de requêtes au serveur)
+    addEventListener('focus', () => { if (W.attente && Date.now() - W.attente < 30 * 60e3 && Date.now() - W.last > 4000) reclamer(); });
     addEventListener('storage', e => { if (e.key === KEY) { readS(); if (ov.classList.contains('on')) render(); } });
-    try { const d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(d.monnaie); } catch (e) { }
+    try { const ck = 'wa-packs-' + W.cfg.jeu; let d = null; try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < 30 * 60e3) d = c.d; } catch (e) { } if (!d) { d = await api('packs?jeu=' + encodeURIComponent(W.cfg.jeu)); try { localStorage.setItem(ck, JSON.stringify({ t: Date.now(), d })); } catch (e) { } } W.packs = d.packs; W.monnaie = d.monnaie; W.actif = d.actif; const bt = document.getElementById('wa-btn'); if (bt) bt.querySelector('span').textContent = t('Acheter des', 'Acheter des') + ' ' + mon(d.monnaie); } catch (e) { }
     try { const m = sessionStorage.getItem('wa-msg'); if (m) { sessionStorage.removeItem('wa-msg'); setTimeout(() => toast(m), 800); } } catch (e) { }
-    setTimeout(reclamer, 1200);
+    setTimeout(reclamer, 1200);   // au lancement du jeu (seulement si connecté)
   }
   window.WalaxAchats = { init, ouvrir, fermer, reclamer };
 })();
