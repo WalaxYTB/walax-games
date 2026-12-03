@@ -126,7 +126,7 @@ function setHeldMesh(av) {
 function sendPresence(force) {
   if (!O.room || !G.slot) return; const P = G.player; const B = G.boat;
   const drv = B && B.driving; const src = drv ? B.pos : P.pos;
-  const pr = { n: cleanName(G.profile.name), l: G.profile.level || 1, z: G.zone || 0, p: [+src.x.toFixed(2), +(drv ? B.deckH + .2 : P.pos.y).toFixed(2), +src.z.toFixed(2)], y: +(drv ? B.yaw + Math.PI : P.yaw).toFixed(2), h: G.vmHeld || '', a: G.vmAction || '', i: P.pos.x < -2000 ? 1 : 0, d: drv ? 1 : 0 };
+  const pr = { n: cleanName(G.profile.name), l: G.profile.level || 1, z: G.zone || 0, p: [+src.x.toFixed(1), +(drv ? B.deckH + .2 : P.pos.y).toFixed(1), +src.z.toFixed(1)], y: +(drv ? B.yaw + Math.PI : P.yaw).toFixed(1), h: G.vmHeld || '', a: G.vmAction || '', i: P.pos.x < -2000 ? 1 : 0, d: drv ? 1 : 0 };
   const key = JSON.stringify(pr); if (!force && key === O.last) return; O.last = key;
   O.room.presence(pr).catch(() => { });
 }
@@ -134,7 +134,7 @@ export function updateOnline(dt) {
   if (!O.room) return;
   O.teamT = (O.teamT || 0) - G.rdt; if (O.teamT <= 0) { O.teamT = .4; teamTick(); }
   if (G.state === 'menu' && O.wasPlaying) { O.wasPlaying = false; O.last = ''; O.room.presence({ p: null }).catch(() => { }); }
-  O.sendT -= G.rdt; if (O.sendT <= 0 && G.state !== 'menu' && G.slot) { O.wasPlaying = true; O.sendT = .066; sendPresence(false); }
+  O.sendT -= G.rdt; if (O.sendT <= 0 && G.state !== 'menu' && G.slot) { O.wasPlaying = true; O.sendT = .1; sendPresence(false); // 10 envois/s max, et rien si le joueur ne bouge pas }
   const myZone = G.zone || 0, meIn = G.player && G.player.pos.x < -2000;
   for (const av of O.avatars.values()) {
     const vis = G.state !== 'menu' && av.seen && av.zone === myZone && !av.indoor && !meIn;
