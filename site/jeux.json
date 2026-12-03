@@ -7,7 +7,11 @@
       "accroche": "Pêche, survie et conquête viking",
       "description": "Débarque sur un fjord à mains nues, fabrique tes outils, pêche des créatures légendaires et fais-les voler pour des trick shots. Bâtis ton village, affronte le Kraken et explore jusqu'aux Abysses, seul ou avec tes amis.",
       "image": "img/valhook.jpg",
-      "categories": ["aventure", "action", "multijoueur"],
+      "categories": [
+        "aventure",
+        "action",
+        "multijoueur"
+      ],
       "couleur": "#f2b34c",
       "statut": "jouable",
       "multijoueur": true,
@@ -20,7 +24,11 @@
       "accroche": "Infiltration en coop dans l'immeuble",
       "description": "Faufile-toi dans les Jardins Bellevue sans te faire attraper par le concierge. Cache-toi, distrais-le et accomplis tes missions, seul ou jusqu'à 4 joueurs.",
       "image": "img/concierge.jpg",
-      "categories": ["coop", "infiltration", "multijoueur"],
+      "categories": [
+        "coop",
+        "infiltration",
+        "multijoueur"
+      ],
       "couleur": "#f5a524",
       "statut": "jouable",
       "multijoueur": true,
@@ -33,7 +41,11 @@
       "accroche": "Livraisons explosives entre amis",
       "description": "Lance les colis, conduis le camion et livre toute la ville avant les voleurs. Armes, quêtes, casino et passe de combat, en solo ou en coop.",
       "image": "img/yeet.jpg",
-      "categories": ["coop", "action", "multijoueur"],
+      "categories": [
+        "coop",
+        "action",
+        "multijoueur"
+      ],
       "couleur": "#ff8a1f",
       "statut": "jouable",
       "multijoueur": true,
@@ -44,14 +56,18 @@
       "id": "voxide",
       "titre": "VOXIDE",
       "accroche": "FPS en blocs : zombies, PvP et Battle Royale",
-      "description": "Survis aux vagues de zombies, affronte les autres joueurs en PvP ou sois le dernier debout en Battle Royale.",
-      "image": "",
-      "categories": ["action", "tir", "multijoueur"],
+      "description": "FPS en blocs avec trois modes : survis aux vagues de zombies, affronte les autres joueurs sur 20 cartes en multijoueur (mode classé, tournois, séries d'éliminations) ou sois le dernier debout en Battle Royale. Plus de 800 cosmétiques à débloquer.",
+      "image": "img/voxide.jpg",
+      "categories": [
+        "action",
+        "tir",
+        "multijoueur"
+      ],
       "couleur": "#3ee08a",
-      "statut": "bientot",
+      "statut": "jouable",
       "multijoueur": true,
-      "nouveau": false,
-      "controles": "ZQSD / WASD, souris pour viser et tirer"
+      "nouveau": true,
+      "controles": "ZQSD / WASD pour bouger, souris pour viser et tirer, R pour recharger, Espace pour sauter"
     },
     {
       "id": "signal13",
@@ -59,7 +75,11 @@
       "accroche": "Horreur coop en ligne",
       "description": "Explore des lieux abandonnés avec ton équipe, récupère le butin et survis à ce qui rôde dans le noir.",
       "image": "",
-      "categories": ["horreur", "coop", "multijoueur"],
+      "categories": [
+        "horreur",
+        "coop",
+        "multijoueur"
+      ],
       "couleur": "#e0413e",
       "statut": "bientot",
       "multijoueur": true,
