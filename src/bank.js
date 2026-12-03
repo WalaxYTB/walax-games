@@ -47,6 +47,8 @@ async function hashPass(pass, salt) {
   const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256));
 }
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+async function sha(t) { return hex(await crypto.subtle.digest('SHA-256', enc.encode(t))); }
 function same(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
 export class Bank extends DurableObject {
@@ -56,7 +58,10 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, nom TEXT, expire INTEGER);
       CREATE TABLE IF NOT EXISTS commandes (id TEXT PRIMARY KEY, nom TEXT, pack TEXT, runes INTEGER, cents INTEGER, statut TEXT, quand INTEGER);
       CREATE TABLE IF NOT EXISTS sauvegardes (nom TEXT PRIMARY KEY, profil TEXT, maj INTEGER);
-      CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));`);
+      CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));
+      CREATE TABLE IF NOT EXISTS reinit (h TEXT PRIMARY KEY, nom TEXT, expire INTEGER);`);
+    try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
+    try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
   user(req) {
@@ -68,6 +73,14 @@ export class Bank extends DurableObject {
   limited(ip) { const f = this.fails.get(ip); return f && f.n >= 8 && Date.now() - f.t < 10 * 60e3; }
   fail(ip) { const f = this.fails.get(ip) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 10 * 60e3) { f.n = 0; f.t = Date.now(); } f.n++; this.fails.set(ip, f); }
 
+  async courriel(to, sujet, html) {
+    if (!this.env.RESEND_API_KEY) return false;
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + this.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: this.env.COURRIEL_DE || 'Walax Games <compte@walaxgames.com>', to: [to], subject: sujet, html }) });
+    return r.ok;
+  }
+  compteDe(id) { id = String(id || '').trim().toLowerCase(); if (!id) return null; return this.one(id.includes('@') ? 'SELECT * FROM comptes WHERE email = ?' : 'SELECT * FROM comptes WHERE nom_bas = ?', id); }
+
   async fetch(req) {
     const url = new URL(req.url), path = url.pathname.slice(5), m = req.method;
     const ip = req.headers.get('CF-Connecting-IP') || '?';
@@ -77,20 +90,59 @@ export class Bank extends DurableObject {
       if ((path === 'inscription' || path === 'connexion') && m === 'POST') {
         if (this.limited(ip)) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
         const b = await req.json().catch(() => ({})); const nom = String(b.nom || '').trim(), pass = String(b.pass || '');
-        if (!NAME.test(nom)) return err('Nom : 3 à 20 lettres, chiffres, - ou _');
         if (pass.length < 6 || pass.length > 100) return err('Mot de passe : 6 caractères minimum');
         if (path === 'inscription') {
+          if (!NAME.test(nom)) return err('Nom : 3 à 20 lettres, chiffres, - ou _');
+          const email = String(b.email || '').trim().toLowerCase();
+          if (email && !EMAIL.test(email)) return err('Courriel invalide');
           if (this.one('SELECT nom FROM comptes WHERE nom_bas = ?', nom.toLowerCase())) return err('Ce nom est déjà pris', 409);
-          const sel = rnd(16); this.sql.exec('INSERT INTO comptes (nom, nom_bas, sel, hash, cree) VALUES (?, ?, ?, ?, ?)', nom, nom.toLowerCase(), sel, await hashPass(pass, sel), Date.now());
+          if (email && this.one('SELECT nom FROM comptes WHERE email = ?', email)) return err('Ce courriel est déjà utilisé par un autre compte', 409);
+          const sel = rnd(16); this.sql.exec('INSERT INTO comptes (nom, nom_bas, sel, hash, cree, email) VALUES (?, ?, ?, ?, ?, ?)', nom, nom.toLowerCase(), sel, await hashPass(pass, sel), Date.now(), email || null);
           return json({ jeton: this.newSession(nom), nom });
         }
-        const c = this.one('SELECT nom, sel, hash FROM comptes WHERE nom_bas = ?', nom.toLowerCase());
-        if (!c || !same(await hashPass(pass, c.sel), c.hash)) { this.fail(ip); return err('Nom ou mot de passe incorrect', 401); }
+        if (!nom) return err('Entre ton nom de joueur ou ton courriel');
+        const c = this.compteDe(nom);
+        if (!c || !same(await hashPass(pass, c.sel), c.hash)) { this.fail(ip); return err('Nom (ou courriel) ou mot de passe incorrect', 401); }
         return json({ jeton: this.newSession(c.nom), nom: c.nom });
       }
+      if (path === 'oubli' && m === 'POST') {
+        if (this.limited(ip)) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429); this.fail(ip);
+        if (!this.env.RESEND_API_KEY) return err('La récupération par courriel n\'est pas encore activée. Réessaie bientôt.', 503);
+        const b = await req.json().catch(() => ({})); const c = this.compteDe(b.id);
+        if (c && c.email) {
+          const t = rnd(24); this.sql.exec('DELETE FROM reinit WHERE nom = ? OR expire < ?', c.nom, Date.now());
+          this.sql.exec('INSERT INTO reinit VALUES (?, ?, ?)', await sha(t), c.nom, Date.now() + 60 * 60e3);
+          const lien = url.origin + '/?reinit=' + t;
+          await this.courriel(c.email, 'Réinitialise ton mot de passe Walax Games', `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#14151f"><h2 style="margin:0 0 12px">Salut ${c.nom},</h2><p>Tu as demandé un nouveau mot de passe pour ton compte Walax Games. Clique sur le bouton ci-dessous (le lien est valide 1 heure) :</p><p style="margin:28px 0"><a href="${lien}" style="background:#ff3d6e;color:#fff;text-decoration:none;padding:14px 26px;border-radius:10px;font-weight:bold;display:inline-block">Choisir un nouveau mot de passe</a></p><p style="color:#666;font-size:13px">Si ce n'est pas toi, ignore simplement ce courriel : ton mot de passe ne change pas.</p></div>`);
+        }
+        return json({ ok: true });
+      }
+      if (path === 'reinit' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const pass = String(b.pass || '');
+        if (pass.length < 6 || pass.length > 100) return err('Mot de passe : 6 caractères minimum');
+        const r = this.one('SELECT nom, expire FROM reinit WHERE h = ?', await sha(String(b.jeton || '')));
+        if (!r || r.expire < Date.now()) return err('Ce lien a expiré ou a déjà servi. Refais une demande.', 400);
+        const sel = rnd(16); this.sql.exec('UPDATE comptes SET sel = ?, hash = ? WHERE nom = ?', sel, await hashPass(pass, sel), r.nom);
+        this.sql.exec('DELETE FROM reinit WHERE nom = ?', r.nom); this.sql.exec('DELETE FROM sessions WHERE nom = ?', r.nom);
+        return json({ jeton: this.newSession(r.nom), nom: r.nom });
+      }
       const nom = this.user(req); if (!nom) return err('Connexion requise', 401);
+      if (path === 'courriel' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const email = String(b.email || '').trim().toLowerCase();
+        if (!EMAIL.test(email)) return err('Courriel invalide');
+        const o = this.one('SELECT nom FROM comptes WHERE email = ?', email); if (o && o.nom !== nom) return err('Ce courriel est déjà utilisé par un autre compte', 409);
+        this.sql.exec('UPDATE comptes SET email = ? WHERE nom = ?', email, nom); return json({ ok: true, email });
+      }
+      if (path === 'mot-de-passe' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const c = this.one('SELECT sel, hash FROM comptes WHERE nom = ?', nom);
+        if (!same(await hashPass(String(b.ancien || ''), c.sel), c.hash)) { this.fail(ip); return err('Mot de passe actuel incorrect', 401); }
+        const p2 = String(b.nouveau || ''); if (p2.length < 6 || p2.length > 100) return err('Nouveau mot de passe : 6 caractères minimum');
+        const sel = rnd(16); this.sql.exec('UPDATE comptes SET sel = ?, hash = ? WHERE nom = ?', sel, await hashPass(p2, sel), nom);
+        const cur = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, ''); this.sql.exec('DELETE FROM sessions WHERE nom = ? AND jeton != ?', nom, cur);
+        return json({ ok: true });
+      }
       if (path === 'deconnexion' && m === 'POST') { this.sql.exec('DELETE FROM sessions WHERE jeton = ?', (req.headers.get('Authorization') || '').slice(7)); return json({ ok: true }); }
-      if (path === 'moi' && m === 'GET') { const c = this.one('SELECT a_reclamer, total_achete FROM comptes WHERE nom = ?', nom); const s = this.one('SELECT maj FROM sauvegardes WHERE nom = ?', nom); return json({ nom, aReclamer: c.a_reclamer, totalAchete: c.total_achete, sauvegarde: s ? s.maj : 0 }); }
+      if (path === 'moi' && m === 'GET') { const c = this.one('SELECT a_reclamer, total_achete, email FROM comptes WHERE nom = ?', nom); const s = this.one('SELECT maj FROM sauvegardes WHERE nom = ?', nom); return json({ nom, email: c.email || '', recuperation: !!this.env.RESEND_API_KEY, aReclamer: c.a_reclamer, totalAchete: c.total_achete, sauvegarde: s ? s.maj : 0 }); }
       if (path === 'reclamer' && m === 'POST') {
         const j = jeuDe(url.searchParams.get('jeu'));
         if (j === 'valhook') {

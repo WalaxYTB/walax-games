@@ -55,27 +55,77 @@
   function modal(html) { $('#mbox').innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>` + html; $('#modal').hidden = false; $('#mbox [data-x]').onclick = closeModal; }
   function closeModal() { $('#modal').hidden = true; }
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
-  function accountModal(mode = 'inscription') {
-    if (S.jeton) {
-      modal(`<div class="prof"><div class="av">${esc(S.nom[0].toUpperCase())}</div><div><h2>${esc(S.nom)}</h2><p style="margin:0">Compte Walax Games</p></div></div>
-        <div class="perks" style="margin-bottom:20px"><div class="perk"><span class="pi">${I.save}</span><div><b>Progression sauvegardée</b><small>Tes skins, tes achats et ta collection te suivent.</small></div></div><div class="perk"><span class="pi">${I.devices}</span><div><b>Partout</b><small>Sur le site, sur itch.io et sur la version PC.</small></div></div></div>
-        <button class="btn ghost" id="m-out">Se déconnecter</button>`);
-      $('#m-out').onclick = async () => { try { await api('deconnexion', {}); } catch (e) { } logoutLocal(); closeModal(); toast('Déconnecté'); };
-      return;
-    }
+  const eyeI = '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeOffI = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.2 3.9M6.6 6.6C4 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9.6 9.6 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const mailI = '<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
+  const lockI = '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+  const userI = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/></svg>';
+  const fld = (id, label, icon, attrs, hint = '') => `<label class="fld2"><span class="fl">${label}</span><span class="fi2">${icon}<input id="${id}" ${attrs}>${/type="password"/.test(attrs) ? `<button type="button" class="eye" data-eye="${id}" aria-label="Afficher le mot de passe">${eyeI}</button>` : ''}</span>${hint ? `<small class="fh">${hint}</small>` : ''}</label>`;
+  function wireForm(go) {
+    $$('#mbox [data-eye]').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.eye); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = show ? eyeOffI : eyeI; i.focus(); });
+    $$('#mbox input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+    $('#m-go').onclick = go; setTimeout(() => { const f = $('#mbox input'); f && f.focus(); }, 60);
+  }
+  async function busy(fn) { const b = $('#m-go'), t = b.innerHTML; $('#m-err').textContent = ''; b.disabled = true; b.innerHTML = '<span class="bspin"></span>'; try { await fn(); } catch (e) { const el = $('#m-err'); if (el) el.textContent = e.message; } const b2 = $('#m-go'); if (b2) { b2.disabled = false; b2.innerHTML = t; } }
+  function strength(v) { let n = 0; if (v.length >= 6) n++; if (v.length >= 10) n++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) n++; if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) n++; return n; }
+  function accountModal(mode = 'connexion') {
+    if (S.jeton) return profileModal();
+    if (mode === 'oubli') return forgotModal();
     const isNew = mode === 'inscription';
-    modal(`<h2>${isNew ? 'Crée ton compte' : 'Bon retour !'}</h2><p>${isNew ? 'Gratuit. Un seul compte pour tous les jeux Walax : ta progression, tes skins et tes achats te suivent partout.' : 'Connecte-toi pour retrouver ta progression dans tous les jeux.'}</p>
-      <div class="mtabs"><button data-m="inscription" class="${isNew ? 'on' : ''}">Créer un compte</button><button data-m="connexion" class="${isNew ? '' : 'on'}">Connexion</button></div>
-      <label class="fld"><span>Nom de joueur</span><input id="m-n" maxlength="20" autocomplete="username" placeholder="3 à 20 lettres ou chiffres"></label>
-      <label class="fld"><span>Mot de passe</span><input id="m-p" type="password" maxlength="100" autocomplete="${isNew ? 'new-password' : 'current-password'}" placeholder="6 caractères minimum"></label>
-      <button class="btn pri" id="m-go">${isNew ? 'Créer mon compte' : 'Se connecter'}</button><div class="merr" id="m-err"></div>`);
+    modal(`<div class="mhead"><span class="mlogo"><svg viewBox="0 0 40 40"><path d="M5 9h7l4 15 4-15h0l4 15 4-15h7l-8 24h-6l-3.5-11L14 33H8z"/></svg></span><h2>${isNew ? 'Crée ton compte Walax' : 'Connexion à Walax'}</h2><p>${isNew ? 'Gratuit, en 20 secondes. Ta progression et tes achats te suivent dans tous les jeux.' : 'Retrouve ta progression dans tous les jeux Walax.'}</p></div>
+      <div class="mtabs"><button data-m="connexion" class="${isNew ? '' : 'on'}">Connexion</button><button data-m="inscription" class="${isNew ? 'on' : ''}">Créer un compte</button></div>
+      ${isNew ? fld('m-n', 'Nom de joueur', userI, 'maxlength="20" autocomplete="username" placeholder="Ex. : Cedrik_99"', '3 à 20 caractères : lettres, chiffres, - ou _. C\'est ton nom dans les jeux.')
+        + fld('m-e', 'Courriel <em>recommandé</em>', mailI, 'type="email" maxlength="254" autocomplete="email" placeholder="toi@exemple.com"', 'Seulement pour récupérer ton compte si tu oublies ton mot de passe.')
+        + fld('m-p', 'Mot de passe', lockI, 'type="password" maxlength="100" autocomplete="new-password" placeholder="6 caractères minimum"') + '<div class="pstr" id="m-str"><i></i><i></i><i></i><i></i><span></span></div>'
+      : fld('m-n', 'Nom de joueur ou courriel', userI, 'maxlength="254" autocomplete="username" placeholder="Ton nom de joueur ou ton courriel"')
+        + fld('m-p', 'Mot de passe', lockI, 'type="password" maxlength="100" autocomplete="current-password" placeholder="Ton mot de passe"') + '<button class="mlink" id="m-forgot" type="button">Mot de passe oublié ?</button>'}
+      <button class="btn pri mgo" id="m-go">${isNew ? 'Créer mon compte' : 'Se connecter'}</button><div class="merr" id="m-err" role="alert"></div>
+      <p class="mfoot">${isNew ? 'Déjà un compte ? <button class="mlink" data-m="connexion">Connecte-toi</button>' : 'Pas encore de compte ? <button class="mlink" data-m="inscription">Crée-le gratuitement</button>'}</p>`);
     $$('#mbox [data-m]').forEach(b => b.onclick = () => accountModal(b.dataset.m));
-    const go = async () => {
-      const nom = $('#m-n').value.trim(), pass = $('#m-p').value; $('#m-err').textContent = ''; $('#m-go').disabled = true;
-      try { const d = await api(mode, { nom, pass }); S.nom = d.nom; S.jeton = d.jeton; saveS(); closeModal(); toast(isNew ? `Bienvenue, ${d.nom} !` : `Content de te revoir, ${d.nom}`); }
-      catch (e) { $('#m-err').textContent = e.message; } $('#m-go').disabled = false;
-    };
-    $('#m-go').onclick = go; $('#m-p').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#m-n').focus(), 50);
+    const fg = $('#m-forgot'); if (fg) fg.onclick = () => forgotModal($('#m-n').value.trim());
+    if (isNew) $('#m-p').addEventListener('input', e => { const n = e.target.value ? strength(e.target.value) : 0, el = $('#m-str'); el.dataset.n = n; $('span', el).textContent = e.target.value ? ['Trop court', 'Faible', 'Correct', 'Bon', 'Excellent'][n] : ''; });
+    wireForm(() => busy(async () => {
+      const nom = $('#m-n').value.trim(), pass = $('#m-p').value, email = isNew ? $('#m-e').value.trim() : undefined;
+      if (!nom) throw new Error(isNew ? 'Choisis un nom de joueur.' : 'Entre ton nom de joueur ou ton courriel.');
+      if (!pass) throw new Error('Entre ton mot de passe.');
+      const d = await api(mode, { nom, pass, email }); S.nom = d.nom; S.jeton = d.jeton; saveS(); closeModal();
+      toast(isNew ? `Bienvenue, ${d.nom} !` : `Content de te revoir, ${d.nom}`);
+    }));
+  }
+  function forgotModal(pre = '') {
+    modal(`<div class="mhead"><span class="mlogo ico">${lockI}</span><h2>Mot de passe oublié</h2><p>Entre ton nom de joueur ou ton courriel. Si un courriel est lié à ton compte, on t'envoie un lien pour choisir un nouveau mot de passe.</p></div>
+      ${fld('m-n', 'Nom de joueur ou courriel', userI, `maxlength="254" autocomplete="username" value="${esc(pre)}"`)}
+      <button class="btn pri mgo" id="m-go">Envoyer le lien</button><div class="merr" id="m-err" role="alert"></div>
+      <p class="mfoot"><button class="mlink" data-m="connexion">Retour à la connexion</button></p>`);
+    $$('#mbox [data-m]').forEach(b => b.onclick = () => accountModal(b.dataset.m));
+    wireForm(() => busy(async () => {
+      const id = $('#m-n').value.trim(); if (!id) throw new Error('Entre ton nom de joueur ou ton courriel.');
+      await api('oubli', { id });
+      modal(`<div class="mhead"><span class="mlogo ico ok">${mailI}</span><h2>Vérifie tes courriels</h2><p>Si un courriel est lié à ce compte, tu vas recevoir un lien dans quelques minutes. Pense à regarder dans les indésirables.</p></div><button class="btn pri mgo" data-m="connexion">Retour à la connexion</button>`);
+      $$('#mbox [data-m]').forEach(b => b.onclick = () => accountModal(b.dataset.m));
+    }));
+  }
+  function resetModal(jeton) {
+    modal(`<div class="mhead"><span class="mlogo ico">${lockI}</span><h2>Nouveau mot de passe</h2><p>Choisis un nouveau mot de passe pour ton compte Walax.</p></div>
+      ${fld('m-p', 'Nouveau mot de passe', lockI, 'type="password" maxlength="100" autocomplete="new-password" placeholder="6 caractères minimum"')}
+      ${fld('m-p2', 'Confirme le mot de passe', lockI, 'type="password" maxlength="100" autocomplete="new-password" placeholder="Retape-le"')}
+      <button class="btn pri mgo" id="m-go">Enregistrer et me connecter</button><div class="merr" id="m-err" role="alert"></div>`);
+    wireForm(() => busy(async () => {
+      const p1 = $('#m-p').value, p2 = $('#m-p2').value; if (p1.length < 6) throw new Error('6 caractères minimum.'); if (p1 !== p2) throw new Error('Les deux mots de passe ne sont pas pareils.');
+      const d = await api('reinit', { jeton, pass: p1 }); S.nom = d.nom; S.jeton = d.jeton; saveS(); closeModal(); toast('Mot de passe changé. Tu es connecté.');
+    }));
+  }
+  async function profileModal() {
+    let me = {}; try { me = await api('moi'); } catch (e) { if (!S.jeton) return accountModal(); }
+    modal(`<div class="prof"><div class="av">${esc(S.nom[0].toUpperCase())}</div><div><h2>${esc(S.nom)}</h2><p style="margin:0">Compte Walax Games</p></div></div>
+      <div class="psec"><h4>${mailI} Courriel de récupération</h4>${me.email ? `<p class="pv">${esc(me.email)}</p>` : '<p class="warn">Aucun courriel : si tu oublies ton mot de passe, tu ne pourras pas récupérer ton compte.</p>'}
+        <div class="prow"><input id="pe" type="email" placeholder="${me.email ? 'Nouveau courriel' : 'toi@exemple.com'}" autocomplete="email"><button class="btn ghost sm" id="pe-go">${me.email ? 'Changer' : 'Ajouter'}</button></div></div>
+      <div class="psec"><h4>${lockI} Changer le mot de passe</h4><div class="prow"><input id="pa" type="password" placeholder="Mot de passe actuel" autocomplete="current-password"><input id="pn" type="password" placeholder="Nouveau (6 min.)" autocomplete="new-password"><button class="btn ghost sm" id="pp-go">Changer</button></div></div>
+      <div class="merr" id="m-err" role="alert"></div>
+      <button class="btn ghost" id="m-out">Se déconnecter</button>`);
+    $('#pe-go').onclick = async () => { try { await api('courriel', { email: $('#pe').value.trim() }); toast('Courriel enregistré'); profileModal(); } catch (e) { $('#m-err').textContent = e.message; } };
+    $('#pp-go').onclick = async () => { try { await api('mot-de-passe', { ancien: $('#pa').value, nouveau: $('#pn').value }); toast('Mot de passe changé'); $('#pa').value = $('#pn').value = ''; $('#m-err').textContent = ''; } catch (e) { $('#m-err').textContent = e.message; } };
+    $('#m-out').onclick = async () => { try { await api('deconnexion', {}); } catch (e) { } logoutLocal(); closeModal(); toast('Déconnecté'); };
   }
   $('#accbtn').onclick = () => accountModal();
   $('#f-acc').onclick = e => { e.preventDefault(); accountModal(); };
@@ -187,7 +237,7 @@
       </div>`;
     $$('[data-play]').forEach(b => b.onclick = () => go({ jeu: b.dataset.play, play: 1 }));
     $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(x => x.id === b.dataset.tr)));
-    $('#p-acc').onclick = () => accountModal();
+    $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
   }
@@ -251,6 +301,9 @@
   // ---------- routeur ----------
   function route(play) {
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
+    if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
+    else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
+    else if (p.has('connexion')) { history.replaceState(null, '', location.pathname); setTimeout(() => accountModal(S.jeton ? '' : 'connexion'), 50); }
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
