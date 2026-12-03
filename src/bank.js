@@ -21,10 +21,11 @@ export const JEUX = {
     p3: { runes: 480, bonus: 80, cents: 1999, nom: 'Coffre de gemmes' },
     p4: { runes: 1200, bonus: 300, cents: 4999, nom: 'Trésor du concierge' } } },
   voxide: { monnaie: 'gemmes', packs: {
-    p1: { runes: 500, bonus: 0, cents: 499, nom: 'Chargeur de gemmes' },
-    p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
-    p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Arsenal de gemmes' },
-    p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Bunker de gemmes' } } },
+    p1: { runes: 500, bonus: 0, cents: 599, nom: 'Pochette de gemmes' },
+    p2: { runes: 1000, bonus: 0, cents: 1099, nom: 'Sac de gemmes' },
+    p3: { runes: 2800, bonus: 0, cents: 2699, nom: 'Coffre de gemmes' },
+    p4: { runes: 5000, bonus: 0, cents: 4299, nom: 'Trésor de gemmes' },
+    p5: { runes: 13500, bonus: 0, cents: 10499, nom: 'Montagne de gemmes' } } },
   yeet: { monnaie: 'gemmes', packs: {
     p1: { runes: 500, bonus: 0, cents: 499, nom: 'Colis de gemmes' },
     p2: { runes: 1100, bonus: 100, cents: 999, nom: 'Caisse de gemmes' },
