@@ -23,6 +23,7 @@ window.Y = {};
   Y.set = load('yx2-settings', Y.DEFSET); Y.set.gfx = Object.assign({}, Y.DEFSET.gfx, Y.set.gfx || {}); Y.set.vol = Object.assign({}, Y.DEFSET.vol, Y.set.vol || {}); Y.set.keys = Object.assign({}, Y.DEFKEYS, Y.set.keys || {}); if (!Y.set.v3) { Y.set.v3 = 1; Y.set.gfx = Object.assign({}, Y.set.gfx || {}, { pixel: 1 }); }
   Y.set.vol = Object.assign({}, Y.DEFSET.vol, Y.set.vol); Y.set.gfx = Object.assign({}, Y.DEFSET.gfx, Y.set.gfx); Y.set.keys = Object.assign({}, Y.DEFKEYS, Y.set.keys);
   Y.saveSet = () => Y.store('yx2-settings', Y.set);
+  Y.set.unlimited = false; // option test retirée
   Y.DEFMETA = { coins: 0, xp: 0, lvl: 1, crown: false, best: {}, runs: 0, st: { kills: 0, heads: 0, deliv: 0 } };
   Y.meta = load('yx2-meta', Y.DEFMETA);
   Y.saveMeta = () => Y.store('yx2-meta', Y.meta);

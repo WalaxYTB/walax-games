@@ -21,6 +21,7 @@ export const PRESETS = {
 export function loadSettings() {
   const s = store.get('valhook_settings', {});
   G.settings = { ...DEFAULT_SETTINGS, ...s, keys: { ...DEFAULT_KEYS, ...(s.keys || {}) } };
+  G.settings.testMoney = false; // mode test retiré
 }
 export function saveSettings() { store.set('valhook_settings', G.settings); }
 
@@ -36,6 +37,7 @@ export function loadProfile() {
   const p = store.get('valhook_profile', null);
   G.profile = p ? { ...newProfile(), ...p, pass: { ...newProfile().pass, ...(p.pass || {}) }, equipped: { ...DEFAULT_SKINS, ...(p.equipped || {}) } } : newProfile();
   for (const v of Object.values(DEFAULT_SKINS)) if (!G.profile.skins.includes(v)) G.profile.skins.push(v);
+  if (G.profile.realRunes !== undefined) { G.profile.runes = G.profile.realRunes; delete G.profile.realRunes; } // anciennes runes du mode test
 }
 export function saveProfile(fromServer) { if (!fromServer) G.profile._maj = Date.now(); store.set('valhook_profile', G.profile); if (!fromServer && G.onProfileSaved) G.onProfileSaved(); }
 

@@ -156,7 +156,6 @@ const SET_TABS = {
     { k: 'autoSellCommon', t: 'tog', l: 'Vente auto des prises communes', d: 'Quand le sac est plein' },
     { k: 'lang', t: 'seg', l: 'Langue', o: [['fr', 'Français']] },
     { k: '_name', t: 'name', l: 'Nom du viking' },
-    { k: 'testMoney', t: 'tog', l: 'Mode test : or illimité', d: 'Tout est gratuit pour tester le jeu' },
   ],
   'Accessibilité': [
     { k: 'textSize', t: 'range', l: 'Taille du texte', min: .8, max: 1.4, step: .05, f: v => Math.round(v * 100) + ' %' },
