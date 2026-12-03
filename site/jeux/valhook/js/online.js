@@ -31,7 +31,7 @@ export async function initOnline() {
   else if (location.protocol.startsWith('http')) {
     try { const h = await fetch('/health', { cache: 'no-store' }); if (h.ok && (await h.json()).jeu === 'VALHOOK') { room = cloudLobby(location.origin); O.cloud = true; } } catch (e) { room = null; }
     // itch.io ou autre site : on rejoint le serveur officiel
-    if (!room) { const PUB = 'https://valhook.cedrik-bastionz.workers.dev'; room = cloudLobby(PUB); O.cloud = true; O.cloudURL = PUB; }
+    if (!room) { const PUB = 'https://walaxgames.com'; room = cloudLobby(PUB); O.cloud = true; O.cloudURL = PUB; }
   }
   if (!room) { setStatus('indispo'); return; }
   O.lobby = room;

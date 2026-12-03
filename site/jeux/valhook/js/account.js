@@ -5,7 +5,7 @@ import { DEFAULT_SKINS } from './data.js';
 import { svg } from './icons.js';
 import { adsOn, rewardsLeft, showRewarded, REWARD_RUNES } from './ads.js';
 
-const PUBLIC_SERVER = 'https://valhook.cedrik-bastionz.workers.dev';
+const PUBLIC_SERVER = 'https://walaxgames.com';
 export const A = { base: null, nom: null, jeton: null, packs: null, devise: 'cad', actif: false, sync: 0, ready: false };
 const KEY = 'valhook_compte';
 const tryLS = (f, d) => { try { return f(); } catch (e) { return d; } };
