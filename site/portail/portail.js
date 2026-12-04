@@ -47,11 +47,12 @@
     const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined });
     const d = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 401 && S.jeton && body === undefined) logoutLocal(); throw new Error(d.erreur || 'Erreur ' + r.status); } return d;
   }
-  function saveS() { try { localStorage.setItem(KEY, JSON.stringify({ nom: S.nom, jeton: S.jeton })); } catch (e) { } renderAcc(); }
-  function logoutLocal() { S.nom = S.jeton = null; try { localStorage.removeItem(KEY); } catch (e) { } renderAcc(); }
+  const WP = () => window.WalaxProfil;
+  function saveS() { try { localStorage.setItem(KEY, JSON.stringify({ nom: S.nom, jeton: S.jeton })); } catch (e) { } renderAcc(); if (WP()) WP().sync().then(() => { if (new URLSearchParams(location.search).has('profil')) route(); }); }
+  function logoutLocal() { S.nom = S.jeton = null; try { localStorage.removeItem(KEY); } catch (e) { } renderAcc(); if (WP()) WP().sync({ silencieux: true }); }
   function renderAcc() {
     const b = $('#accbtn');
-    if (S.jeton) { b.className = 'acc'; b.innerHTML = `<span class="av">${esc(S.nom[0].toUpperCase())}</span><span class="nm">${esc(S.nom)}</span>`; }
+    if (S.jeton) { b.className = 'acc'; b.innerHTML = WP() ? WP().mini(S.nom) : `<span class="av">${esc(S.nom[0].toUpperCase())}</span><span class="nm">${esc(S.nom)}</span>`; b.title = 'Mon profil'; }
     else { b.className = 'acc out'; b.innerHTML = 'Se connecter'; }
   }
   function modal(html) { $('#mbox').innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>` + html; $('#modal').hidden = false; $('#mbox [data-x]').onclick = closeModal; }
@@ -129,8 +130,13 @@
     $('#pp-go').onclick = async () => { try { await api('mot-de-passe', { ancien: $('#pa').value, nouveau: $('#pn').value }); toast('Mot de passe changé'); $('#pa').value = $('#pn').value = ''; $('#m-err').textContent = ''; } catch (e) { $('#m-err').textContent = e.message; } };
     $('#m-out').onclick = async () => { try { await api('deconnexion', {}); } catch (e) { } logoutLocal(); closeModal(); toast('Déconnecté'); };
   }
-  $('#accbtn').onclick = () => accountModal();
-  $('#f-acc').onclick = e => { e.preventDefault(); accountModal(); };
+  $('#accbtn').onclick = () => S.jeton && WP() ? go({ profil: 1 }) : accountModal();
+  $('#f-acc').onclick = e => { e.preventDefault(); WP() ? go({ profil: 1 }) : accountModal(); };
+  function profilPage(nom) {
+    renderNav('profil'); setMeta(nom ? 'Profil de ' + nom + ' sur Walax Games : niveau, succès et jeux.' : 'Ton profil Walax Games : avatar, niveau et succès.');
+    scrollTo(0, 0);
+    WP().page($('#view'), { nom, jeux: JEUX, go, toast, compte: m => accountModal(m), reglages: () => profileModal() });
+  }
   let tt; function toast(m) { const t = $('#toast'); t.innerHTML = I.check + esc(m); t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
   addEventListener('storage', e => { if (e.key === KEY) { try { const v = JSON.parse(e.newValue || '{}'); S.nom = v.nom || null; S.jeton = v.jeton || null; } catch (_) { S.nom = S.jeton = null; } renderAcc(); } });
 
@@ -489,10 +495,10 @@
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine', 'playing');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
-    if (g) gamePage(g, play); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
+    if (g) gamePage(g, play); else if (WP() && (p.has('profil') || p.get('joueur'))) profilPage(p.get('joueur')); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
   }
-  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : o.profil ? '?profil' : o.joueur ? '?joueur=' + encodeURIComponent(o.joueur) : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
   window.WalaxGo = go;
   addEventListener('popstate', () => route());
   $$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.nav ? { cat: a.dataset.nav } : {}); }));
@@ -508,5 +514,5 @@
     $$('#flinks a').forEach(a => a.onclick = e => { e.preventDefault(); go({ jeu: a.dataset.id }); });
     route();
   }).catch(() => { $('#view').innerHTML = '<div class="wrap page"><div class="empty">Impossible de charger la liste des jeux.</div></div>'; });
-  if (S.jeton) api('moi').catch(() => { });
+  if (WP()) { WP().ecouter(renderAcc); WP().sync(); } else if (S.jeton) api('moi').catch(() => { });
 })();

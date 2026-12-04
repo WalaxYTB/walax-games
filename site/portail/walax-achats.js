@@ -171,8 +171,22 @@
   }
   function fermer() { document.getElementById('wa').classList.remove('on'); }
 
+  // ---------- temps de jeu pour le profil Walax (niveau) : compté seulement quand l'onglet est visible et actif ----------
+  // Rangé dans localStorage, envoyé par le portail à sa prochaine ouverture : aucune requête pendant la partie.
+  let chronoOn = false;
+  function chrono(jeu) {
+    if (chronoOn || PORTAIL || !/^[a-z0-9_-]{1,24}$/.test(jeu || '')) return; chronoOn = true;
+    let act = Date.now(); ['pointerdown', 'keydown', 'mousemove', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { act = Date.now(); }, { passive: true, capture: true }));
+    setInterval(() => {
+      if (document.hidden || !document.hasFocus() || Date.now() - act > 5 * 60e3) return;   // absent depuis 5 min : on ne compte plus
+      try { const a = JSON.parse(localStorage.getItem('walax-temps-att') || '{}'); a[jeu] = (a[jeu] || 0) + 15; localStorage.setItem('walax-temps-att', JSON.stringify(a)); } catch (e) { }
+    }, 15000);
+  }
+  // un jeu peut débloquer un succès du site : WalaxAchats.succes('v_...') (il apparaît sur le profil à la prochaine visite)
+  function succes(id) { try { const a = JSON.parse(localStorage.getItem('walax-succes-att') || '[]'); if (!a.includes(id)) { a.push(String(id).slice(0, 30)); localStorage.setItem('walax-succes-att', JSON.stringify(a.slice(-50))); } } catch (e) { } }
   async function init(cfg) {
     W.cfg = Object.assign({ bouton: true }, cfg); if (ITCH) W.cfg.bouton = false;
+    chrono(W.cfg.jeu);
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const ov = document.createElement('div'); ov.id = 'wa'; ov.setAttribute('translate', 'no'); ov.innerHTML = '<div class="bx"></div>'; document.body.appendChild(ov);
     const tw = document.createElement('div'); tw.id = 'wa-t'; tw.setAttribute('translate', 'no'); document.body.appendChild(tw);
@@ -241,5 +255,5 @@
     }, 1000);
   })();
 
-  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus, itch: ITCH };
+  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus, succes, itch: ITCH };
 })();

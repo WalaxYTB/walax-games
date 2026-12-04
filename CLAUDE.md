@@ -51,3 +51,10 @@ Les fichiers des jeux sont gratuits et illimités ; seules comptent les routes `
 Dans le `index.html` de VOXIDE, la ligne minifiée doit rester : `o=!t&&!!window.WalaxAchats&&!window.WalaxAchats.itch,r=!t&&!o&&(SN||!!window.WalaxAchats)` (à reprendre si une nouvelle version de VOXIDE est publiée).
 Quand Stripe est en mode réel : remettre `ITCH = false` (le reste revient tout seul comme avant).
 Téléchargement PC de VOXIDE : champ `telecharger` dans `site/jeux.json` (https://walax.itch.io/voxide).
+
+## Profil joueur (niveau, avatar, succès)
+`site/portail/profil.js` : avatars en pixel art (12 × 12), cadres, bannières, titres, liste des succès (`SUCCES`, par jeu) et page `?profil` / `?joueur=<nom>` (profil public).
+- XP = 1 par minute de jeu + 100 à 1 000 par succès ; niveau = floor(sqrt(XP / 50)) + 1. Les cosmétiques se débloquent par niveau ou par succès (`COSM`).
+- Temps de jeu : `walax-achats.js` compte les secondes jouées (onglet visible, joueur actif) dans `localStorage['walax-temps-att']`, sans requête. Le portail envoie tout en UNE requête `/api/profil` à son ouverture (à la place de `/api/moi`).
+- Succès de VOXIDE lus dans sa sauvegarde (`bastionz_save_v1`, stats). Un jeu peut aussi débloquer un succès du site : `WalaxAchats.succes('<id>')` (l'id doit exister dans `SUCCES`).
+- Pour un nouveau jeu : ajouter ses succès dans `SUCCES` (jeu: '<id>') et, si voulu, des avatars débloqués par ces succès.

@@ -72,7 +72,8 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS pseudos (jeu TEXT, nom_bas TEXT, nom TEXT, cle TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
       CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
       CREATE TABLE IF NOT EXISTS itch_achats (cle TEXT PRIMARY KEY, jeu TEXT, pack TEXT, qte INTEGER, maj INTEGER);
-      CREATE TABLE IF NOT EXISTS sauvegardes_jeu (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));`);
+      CREATE TABLE IF NOT EXISTS sauvegardes_jeu (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));
+      CREATE TABLE IF NOT EXISTS profils (nom TEXT PRIMARY KEY, data TEXT, maj INTEGER);`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
@@ -212,7 +213,32 @@ export class Bank extends DurableObject {
         this.sql.exec('DELETE FROM reinit WHERE nom = ?', r.nom); this.sql.exec('DELETE FROM sessions WHERE nom = ?', r.nom);
         return json({ jeton: this.newSession(r.nom), nom: r.nom });
       }
+      // profil public d'un joueur (avatar, niveau, succès) : /?joueur=<nom> sur le site
+      if (path === 'joueur' && m === 'GET') {
+        const c = this.one('SELECT nom, cree FROM comptes WHERE nom_bas = ?', String(url.searchParams.get('nom') || '').trim().toLowerCase().slice(0, 40));
+        if (!c) return err('Joueur introuvable', 404);
+        const p = this.one('SELECT data FROM profils WHERE nom = ?', c.nom); const d = p ? JSON.parse(p.data) : {}; delete d.sync;
+        return json({ nom: c.nom, cree: c.cree, data: d });
+      }
       const nom = this.user(req); if (!nom) return err('Connexion requise', 401);
+      // profil du joueur : temps de jeu (mesuré par les jeux), succès, avatar/cadre/bannière/titre. Une seule requête à l'ouverture du site.
+      if (path === 'profil' && (m === 'POST' || m === 'GET')) {
+        const b = m === 'POST' ? await req.json().catch(() => ({})) : {};
+        const row = this.one('SELECT data FROM profils WHERE nom = ?', nom); const d = row ? JSON.parse(row.data) : {};
+        for (const k of ['cosm', 'mes', 'abs', 'succes']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
+        const now = Date.now(), okId = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x);
+        // le temps ajouté ne peut pas dépasser le temps écoulé depuis le dernier envoi (+10 min)
+        let reste = Math.max(0, (now - (d.sync || 0)) / 1000) + 600;
+        if (b.temps && typeof b.temps === 'object') for (const [j, v] of Object.entries(b.temps).slice(0, 20)) {
+          if (!okId(j)) continue; const n = Math.min(Math.max(0, Number(v) || 0), 12 * 3600, reste); if (n <= 0) continue; reste -= n; d.mes[j] = Math.round((d.mes[j] || 0) + n);
+        }
+        if (b.abs && typeof b.abs === 'object') for (const [j, v] of Object.entries(b.abs).slice(0, 20)) if (okId(j)) d.abs[j] = Math.max(d.abs[j] || 0, Math.min(Math.round(Number(v) || 0), 36e6));
+        if (Array.isArray(b.succes)) for (const x of b.succes.slice(0, 100)) if (typeof x === 'string' && /^[a-z0-9_]{2,30}$/.test(x) && !d.succes[x] && Object.keys(d.succes).length < 300) d.succes[x] = now;
+        if (b.cosm && typeof b.cosm === 'object') for (const k of ['avatar', 'cadre', 'fond', 'titre']) if (typeof b.cosm[k] === 'string' && /^[a-z0-9_:-]{1,40}$/.test(b.cosm[k])) d.cosm[k] = b.cosm[k];
+        if (m === 'POST') { d.sync = now; this.sql.exec('INSERT INTO profils VALUES (?, ?, ?) ON CONFLICT(nom) DO UPDATE SET data = excluded.data, maj = excluded.maj', nom, JSON.stringify(d), now); }
+        const c = this.one('SELECT cree FROM comptes WHERE nom = ?', nom), a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
+        delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats: a ? a.n : 0, data: d });
+      }
       if (path === 'courriel' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const email = String(b.email || '').trim().toLowerCase();
         if (!EMAIL.test(email)) return err('Courriel invalide');
