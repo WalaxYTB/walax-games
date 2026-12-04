@@ -212,5 +212,29 @@
     } catch (e) { }
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(verifGPU, 1500)); else setTimeout(verifGPU, 1500);
+  // ---------- Outils de développement (F12) : on les rend difficiles d'accès pendant le jeu ----------
+  // Ce n'est PAS une vraie protection (un joueur décidé peut toujours les ouvrir par le menu du navigateur),
+  // mais ça bloque les raccourcis, le clic droit, et cache le jeu tant que le panneau est ouvert en bas de l'écran.
+  (function antiDevtools() {
+    addEventListener('keydown', e => {
+      const k = (e.key || '').toUpperCase(), c = e.ctrlKey || e.metaKey;
+      if (k === 'F12' || (c && e.shiftKey && ['I', 'J', 'C', 'K'].includes(k)) || (c && k === 'U') || (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(k))) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+    addEventListener('contextmenu', e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); }, true);
+    let ov = null;
+    setInterval(() => {
+      // zoom du navigateur estimé par la largeur (le panneau en bas ne change pas la largeur), pour ne pas se tromper à 125 % / 150 %
+      const z = innerWidth > 0 ? outerWidth / innerWidth : 1;
+      const ouvert = window.top === window && !document.fullscreenElement && z > .5 && z < 3 && (outerHeight - innerHeight * z) > 250;   // panneau ancré en bas
+      if (ouvert && !ov) {
+        try { document.pointerLockElement && document.exitPointerLock(); } catch (e) { }
+        ov = document.createElement('div'); ov.id = 'wa-dt'; ov.setAttribute('translate', 'no');
+        ov.innerHTML = '<div><b>' + (FR ? 'Outils de développement ouverts' : 'Developer tools are open') + '</b><span>' + (FR ? 'Ferme-les (F12) pour continuer à jouer.' : 'Close them (F12) to keep playing.') + '</span></div>';
+        const st = document.createElement('style'); st.id = 'wa-dt-css'; st.textContent = '#wa-dt{position:fixed;inset:0;z-index:2147483003;display:grid;place-items:center;background:#07080d;color:#fff;font:500 15px Rubik,Nunito,system-ui,sans-serif;text-align:center}#wa-dt b{display:block;font:900 italic 24px Rubik,Nunito,system-ui,sans-serif;text-transform:uppercase;margin-bottom:8px}#wa-dt span{color:#9aa0b8}';
+        document.head.appendChild(st); document.body.appendChild(ov);
+      } else if (!ouvert && ov) { ov.remove(); ov = null; const st = document.getElementById('wa-dt-css'); st && st.remove(); }
+    }, 1000);
+  })();
+
   window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus };
 })();
