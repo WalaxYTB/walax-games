@@ -60,7 +60,8 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS sauvegardes (nom TEXT PRIMARY KEY, profil TEXT, maj INTEGER);
       CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));
       CREATE TABLE IF NOT EXISTS reinit (h TEXT PRIMARY KEY, nom TEXT, expire INTEGER);
-      CREATE TABLE IF NOT EXISTS pseudos (jeu TEXT, nom_bas TEXT, nom TEXT, cle TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));`);
+      CREATE TABLE IF NOT EXISTS pseudos (jeu TEXT, nom_bas TEXT, nom TEXT, cle TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
+      CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
@@ -100,6 +101,23 @@ export class Bank extends DurableObject {
         this.sql.exec('DELETE FROM pseudos WHERE jeu = ? AND cle = ? AND nom_bas != ?', jeu, cle, bas);
         this.sql.exec('INSERT OR REPLACE INTO pseudos VALUES (?, ?, ?, ?, ?)', jeu, bas, nom, cle, now);
         return json({ ok: true, nom });
+      }
+      // Carrière publique d'un joueur (classement : cliquer sur un joueur montre ses stats).
+      // Seul le propriétaire du pseudo (même clé que /pseudo) peut l'écrire. Le jeu l'envoie au plus une fois toutes les 10 min.
+      if (path === 'carriere' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const jeu = String(b.jeu || '').slice(0, 20), cle = String(b.cle || ''), bas = String(b.nom || '').replace(/\s+/g, ' ').trim().slice(0, 14).toLowerCase();
+        if (!/^[a-z0-9_-]{2,20}$/.test(jeu) || !/^[a-f0-9]{16,64}$/.test(cle) || bas.length < 2) return err('Requête invalide');
+        const r = this.one('SELECT cle FROM pseudos WHERE jeu = ? AND nom_bas = ?', jeu, bas); if (!r || r.cle !== cle) return err('Ce pseudo n\'est pas à toi', 403);
+        const d = b.data; if (!d || typeof d !== 'object' || Array.isArray(d)) return err('Requête invalide');
+        const s = JSON.stringify(d); if (s.length > 8000) return err('Trop gros', 413);
+        this.sql.exec('INSERT OR REPLACE INTO carrieres VALUES (?, ?, ?, ?)', jeu, bas, s, Date.now());
+        this.sql.exec('UPDATE pseudos SET maj = ? WHERE jeu = ? AND nom_bas = ?', Date.now(), jeu, bas);
+        return json({ ok: true });
+      }
+      if (path === 'carriere' && m === 'GET') {
+        const jeu = String(url.searchParams.get('jeu') || '').slice(0, 20), bas = String(url.searchParams.get('nom') || '').replace(/\s+/g, ' ').trim().slice(0, 14).toLowerCase();
+        const r = this.one('SELECT data, maj FROM carrieres WHERE jeu = ? AND nom_bas = ?', jeu, bas);
+        return r ? json({ ok: true, data: JSON.parse(r.data), maj: r.maj }) : json({ ok: false });
       }
       if ((path === 'inscription' || path === 'connexion') && m === 'POST') {
         if (this.limited(ip)) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
