@@ -318,7 +318,11 @@
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
     // heroVideo(g);   // vidéo de partie derrière le titre : essayée puis retirée (pas aimée)
-    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX' }); };
+    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX', cartes: g && g.id === 'voxide' ? [
+      { src: 'img/hero/voxide-a.jpg', label: 'Multijoueur', url: 'jeux/voxide/index.html' },
+      { src: 'img/hero/voxide-b.jpg', label: '20 cartes', url: 'jeux/voxide/index.html' },
+      { src: 'img/hero/voxide-c.jpg', label: 'Mode classé', url: 'jeux/voxide/index.html' },
+      { src: 'img/hero/voxide-d.jpg', label: 'Zombies & BR', url: 'jeux/voxide/index.html' }] : [] }); };
     if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
     tilt($('.h3win'), 6); $$('.m5').forEach(m => tilt(m, 7)); counters($('#view'));
     const sc = $('.scue'); if (sc) sc.onclick = e => { e.preventDefault(); $('#modes') && $('#modes').scrollIntoView({ behavior: 'smooth' }); };

@@ -89,6 +89,32 @@ function mount(opts = {}) {
   });
   const title = new THREE.Group(); title.add(blocks); scene.add(title);
 
+  // ---------- captures de partie qui flottent autour du titre (ordinateur seulement) ----------
+  const panels = [];
+  if (opts.cartes && opts.cartes.length && innerWidth >= 900) {
+    const spots = [[-1, 10.4, -.32, .06], [-1, 4.4, -.26, -.05], [1, 10.0, .3, -.05], [1, 4.0, .25, .06]];
+    const loader = new THREE.ImageLoader();
+    opts.cartes.slice(0, 4).forEach((cd, i) => {
+      const sp = spots[i]; const cvs = document.createElement('canvas'); cvs.width = 640; cvs.height = 400;
+      const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 4.5), new THREE.MeshBasicMaterial({ color: [0xff8a1f, 0xff3d6e, 0xb44dff, 0x38e6ff][i % 4], transparent: true, opacity: .35, fog: false }));
+      glow.position.z = -.05; const grp = new THREE.Group(); grp.add(glow, mesh);
+      const o = { grp, mesh, glow, side: sp[0], y: sp[1], ry: sp[2], rz: sp[3], hov: 0, ph: Math.random() * 6, url: cd.url, t: 0 };
+      grp.visible = false; scene.add(grp); panels.push(o);
+      loader.load(cd.src, img => {
+        const g = cvs.getContext('2d'), R = 26;
+        g.save(); g.beginPath(); g.roundRect(0, 0, 640, 400, R); g.clip();
+        const sc2 = Math.max(640 / img.width, 400 / img.height); g.drawImage(img, (640 - img.width * sc2) / 2, (400 - img.height * sc2) / 2, img.width * sc2, img.height * sc2);
+        const gr = g.createLinearGradient(0, 230, 0, 400); gr.addColorStop(0, 'rgba(7,8,13,0)'); gr.addColorStop(1, 'rgba(7,8,13,.92)'); g.fillStyle = gr; g.fillRect(0, 0, 640, 400);
+        if (cd.label) { g.font = 'italic 900 34px Rubik, Arial, sans-serif'; g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 12; g.fillText(cd.label.toUpperCase(), 28, 370); }
+        g.restore();
+        g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.roundRect(3, 3, 634, 394, R); g.stroke();
+        tex.needsUpdate = true; grp.visible = true; o.t = performance.now();
+      });
+    });
+  }
+
   // ---------- cubes lumineux ----------
   const glowGeo = new THREE.BoxGeometry(.5, .5, .5), glowCols = [0xff8a1f, 0xff3d6e, 0xb44dff, 0x38e6ff, 0xffd36b];
   const glows = [];
@@ -108,8 +134,11 @@ function mount(opts = {}) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
   let mx = 0, my = 0, tmx = 0, tmy = 0, over = false, boomT = -99, scrollS = 0;
   const onMove = e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; ndc.set(tmx * 2, -tmy * 2); };
+  let hovPanel = null;
   const onDown = e => {
-    if (!over || e.button > 0 || e.target.closest('a,button,input,.h3win,.card')) return;
+    if (e.button > 0 || e.target.closest('a,button,input,.h3win,.card,.m5')) return;
+    if (hovPanel && hovPanel.url) { location.href = hovPanel.url; return; }
+    if (!over) return;
     boomT = performance.now() / 1000;
     for (const b of B) { const dx = b.x - hit.x, dy = b.y - hit.y, d = Math.hypot(dx, dy) + .5; const f = 14 / d; b.vx = dx / d * f + (Math.random() - .5) * 6; b.vy = dy / d * f + Math.random() * 6; b.vz = 8 + Math.random() * 12; }
   };
@@ -138,6 +167,24 @@ function mount(opts = {}) {
     cam.position.set(mx * 5, 7.5 - my * 2 - s * 3.2, 26 - s * 9);
     cam.lookAt(mx * 2, 4.6 - s * 3.5, -4 - s * 4);
 
+    // panneaux : flottent, s'inclinent avec la souris, grossissent au survol
+    if (panels.length) {
+      ray.setFromCamera(ndc, cam);
+      const hits = ray.intersectObjects(panels.filter(p => p.grp.visible).map(p => p.mesh), false);
+      const hp = hits.length ? panels.find(p => p.mesh === hits[0].object) : null;
+      if (hp !== hovPanel) { hovPanel = hp; document.body.classList.toggle('panel-hov', !!hp); }
+      const half = (totalW * (title.userData.sc || 1)) / 2;
+      for (const p of panels) {
+        if (!p.grp.visible) continue;
+        const app = Math.min(1, (now - p.t) / 900), e2 = 1 - Math.pow(1 - app, 3);
+        p.hov += ((p === hovPanel ? 1 : 0) - p.hov) * .12;
+        const x = p.side * (half + 6.4 + (1 - e2) * 8);
+        p.grp.position.set(x + mx * 1.2, p.y + Math.sin(t * .8 + p.ph) * .35 + s * 4, -5 + p.hov * 1.5 - s * 5);
+        p.grp.rotation.set(-my * .15 + Math.sin(t * .6 + p.ph) * .03, p.ry - mx * .25, p.rz * (1 - p.hov));
+        p.grp.scale.setScalar(e2 * 1.32 * (1 + p.hov * .1));
+        p.mesh.material.opacity = e2; p.glow.material.opacity = (.25 + p.hov * .55) * e2;
+      }
+    }
     // titre : position, survol, explosion
     title.position.set(0, 5.6 + s * 5, s * -6); title.rotation.y = mx * .25; title.rotation.x = my * .12;
     ray.setFromCamera(ndc, cam);

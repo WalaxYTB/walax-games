@@ -422,3 +422,5 @@ body:has(.bgvid) .hero5 .h3bg{display:none}
 .slog i{width:9px;height:9px;background:var(--grad);transform:rotate(45deg);box-shadow:0 0 14px rgba(255,61,110,.8)}
 .kick em.mhide{font-style:normal}
 @media (max-width:760px){.kick em.mhide{display:none}body.has3d .vspace{height:clamp(190px,31vh,260px)}.slog{gap:10px;letter-spacing:2px;font-size:16px!important;margin-top:24px!important}}
+body.panel-hov .cring{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:rgba(255,61,110,.9);background:rgba(255,61,110,.08)}body.panel-hov{cursor:pointer}
+.vtip{right:auto;left:50%;transform:translateX(-50%);bottom:-6px}
