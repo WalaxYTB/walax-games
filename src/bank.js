@@ -115,7 +115,7 @@ export class Bank extends DurableObject {
       // Chaque achat (ou clé) n'est crédité qu'UNE fois, au premier joueur qui le réclame.
       if (path === 'itch/config' && m === 'GET') {
         const j = jeuDe(url.searchParams.get('jeu')), P = itchPacks(this.env)[j] || {};
-        const packs = Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => ({ pack: k, url: v.url, nom: JEUX[j].packs[k].nom, gems: JEUX[j].packs[k].runes + JEUX[j].packs[k].bonus, cents: JEUX[j].packs[k].cents }));
+        const packs = Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => ({ pack: k, url: v.url, prix: v.prix || '', nom: JEUX[j].packs[k].nom, gems: JEUX[j].packs[k].runes + JEUX[j].packs[k].bonus, cents: JEUX[j].packs[k].cents }));
         return json({ actif: !!(this.env.ITCH_API_KEY && packs.length), client_id: this.env.ITCH_OAUTH_ID || '', monnaie: JEUX[j].monnaie, packs });
       }
       if (path === 'itch/reclamer' && m === 'POST') {
