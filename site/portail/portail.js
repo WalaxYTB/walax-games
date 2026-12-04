@@ -170,6 +170,33 @@
   const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : 'live'}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}${isSoon(g) ? '' : `<span class="cplay">${I.play} Jouer</span>`}</div>
     <div class="ci"><div class="t"><b>${esc(g.titre)}</b><span class="g">${esc(genreTxt(g))}</span></div><small>${esc(g.accroche)}</small>
     <div class="row"><span>${I.users} ${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</span><span>${isSoon(g) ? `${I.clock} Bientôt` : `<em class="live">Jouable</em>`}</span></div></div></article>`;
+  // ---------- compteurs qui défilent ----------
+  function counters(root) {
+    const els = $$('[data-count]', root); if (!els.length) return;
+    const ob = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; ob.unobserve(e.target);
+      const el = e.target, to = +el.dataset.count, plus = el.dataset.plus ? '+' : '', t0 = performance.now();
+      const st = n => { const p = Math.min(1, (n - t0) / 1400), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = v + (p >= 1 ? plus : ''); if (p < 1) requestAnimationFrame(st); };
+      requestAnimationFrame(st);
+    }), { threshold: .4 });
+    els.forEach(e => ob.observe(e));
+  }
+
+  // ---------- curseur lumineux (souris seulement) ----------
+  (function cursor() {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const dot = document.createElement('div'), ring = document.createElement('div');
+    dot.className = 'cdot'; ring.className = 'cring'; document.body.append(dot, ring);
+    let x = innerWidth / 2, y = innerHeight / 2, rx = x, ry = y, shown = false;
+    addEventListener('pointermove', e => {
+      x = e.clientX; y = e.clientY; if (!shown) { shown = true; document.body.classList.add('cur-on'); }
+      const t = e.target.closest && e.target.closest('a,button,.card,.h3win,.m5,input,[data-go]'); ring.classList.toggle('big', !!t);
+    }, { passive: true });
+    addEventListener('pointerdown', () => ring.classList.add('press')); addEventListener('pointerup', () => ring.classList.remove('press'));
+    document.addEventListener('mouseleave', () => { shown = false; document.body.classList.remove('cur-on'); });
+    (function tick() { rx += (x - rx) * .2; ry += (y - ry) * .2; dot.style.transform = `translate(${x}px,${y}px)`; ring.style.transform = `translate(${rx}px,${ry}px)`; requestAnimationFrame(tick); })();
+  })();
+
   // ---------- inclinaison 3D au survol (souris seulement) ----------
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tilt(el, max = 10) {
@@ -230,24 +257,48 @@
   function home() {
     document.title = 'Walax Games — Joue à VOXIDE gratuitement en ligne'; renderNav('home');
     const live = JEUX.filter(g => !isSoon(g)), soon = JEUX.filter(isSoon), g = live[0];
+    const ico = {
+      zombie: '<svg viewBox="0 0 48 48"><path d="M14 30V18a10 10 0 0 1 20 0v12l-3 4h-14z"/><circle cx="19.5" cy="21" r="2.6"/><circle cx="28.5" cy="21" r="2.6"/><path d="M20 30v4M24 30v4M28 30v4M9 40l6-4M39 40l-6-4"/></svg>',
+      pvp: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="13"/><circle cx="24" cy="24" r="4"/><path d="M24 5v8M24 35v8M5 24h8M35 24h8"/></svg>',
+      br: '<svg viewBox="0 0 48 48"><path d="M8 20a16 12 0 0 1 32 0z"/><path d="M8 20l13 15M40 20 27 35M24 20v15M16 20l6 15M32 20l-6 15"/><rect x="20" y="35" width="8" height="7" rx="1.5"/></svg>',
+    };
     const heroHtml = g ? `
-      <section class="h3" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="img/${g.id}-flou.jpg" alt="">` : ''}</div><div class="h3in">
-        <div class="h3t">
-          <span class="kick"><i></i>Gratuit · Dans ton navigateur</span>
-          <h1>${esc(g.titre)}</h1>
+      <section class="h3 hero5" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="img/${g.id}-flou.jpg" alt="">` : ''}</div>
+        <div class="hero-in">
+          <span class="kick"><i></i>Gratuit · Dans ton navigateur · Sans téléchargement</span>
+          <div class="vspace" aria-hidden="true"><span class="vtip">Clique sur les blocs</span></div>
+          <h1 class="h1v">${esc(g.titre)}</h1>
           <p class="h3lead">${esc(g.accroche)}.</p>
-          <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} Joue en ligne avec tes amis</li></ul>
-          <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
-          <small class="h3hint">Le jeu s'ouvre en plein écran, en quelques secondes.</small>
+          <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost big" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
+          <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} En ligne avec tes amis</li></ul>
         </div>
-        <button class="h3win" data-play="${g.id}" aria-label="Jouer à ${esc(g.titre)}">
-          <span class="wbar"><i></i><i></i><i></i><b>walaxgames.com / ${esc(g.titre.toLowerCase())}</b></span>
-          <span class="wscr">${AUTOVIDEO && g.video ? `<video muted loop playsinline autoplay preload="auto" src="${esc(vid(g, g.video))}" poster="${esc(g.image || '')}"></video>` : `<img src="${esc(g.image)}" alt="">`}
-          <span class="wplay"><span class="bigplay">${I.play}</span><b>Clique pour jouer</b></span></span>
-        </button>
-      </div></section>` : '';
+        <a class="scue" href="#modes" aria-label="Défiler"><span></span></a>
+      </section>
+      <div class="ticker" aria-hidden="true"><div class="tk">${Array(2).fill(['Jouable maintenant', 'Zombies en coop', 'Multijoueur classé', 'Battle Royale', '800+ cosmétiques', 'Gratuit', 'Sans téléchargement', 'Un compte pour tous les jeux'].map(x => `<span>${x}</span><i></i>`).join('')).join('')}</div></div>` : '';
     $('#view').innerHTML = heroHtml + `
       <div class="wrap">
+        ${g ? `<section class="sec feat" id="modes">
+          <div class="feat-l rv"><span class="eyebrow">Le jeu</span><h2 class="big2">Trois façons<br>de jouer à <em>${esc(g.titre)}</em></h2>
+            <div class="modes5">
+              <div class="m5 rv" style="--mc:#3ee08a"><span class="m5i">${ico.zombie}</span><div><b>Zombies</b><small>Survis aux vagues jusqu'à 4 en coop. Forge tes armes, un boss toutes les 10 vagues.</small></div></div>
+              <div class="m5 rv" style="--mc:#ff3d6e"><span class="m5i">${ico.pvp}</span><div><b>Multijoueur</b><small>Match à mort, Domination, Capture du drapeau. Mode classé et tournois.</small></div></div>
+              <div class="m5 rv" style="--mc:#38e6ff"><span class="m5i">${ico.br}</span><div><b>Battle Royale</b><small>Saute, ramasse ton équipement et sois le dernier debout. Solo, duo ou trio.</small></div></div>
+            </div>
+          </div>
+          <div class="feat-r rv">
+            <button class="h3win" data-play="${g.id}" aria-label="Jouer à ${esc(g.titre)}">
+              <span class="wbar"><i></i><i></i><i></i><b>walaxgames.com / ${esc(g.titre.toLowerCase())}</b></span>
+              <span class="wscr">${AUTOVIDEO && g.video ? `<video muted loop playsinline autoplay preload="auto" src="${esc(vid(g, g.video))}" poster="${esc(g.image || '')}"></video>` : `<img src="${esc(g.image)}" alt="">`}
+              <span class="wplay"><span class="bigplay">${I.play}</span><b>Clique pour jouer</b></span></span>
+            </button>
+            <div class="stats5">
+              <div><b data-count="3">0</b><small>modes de jeu</small></div>
+              <div><b data-count="20" data-plus="1">0</b><small>cartes en ligne</small></div>
+              <div><b data-count="800" data-plus="1">0</b><small>cosmétiques</small></div>
+              <div><b data-count="4">0</b><small>joueurs en coop</small></div>
+            </div>
+          </div>
+        </section>` : ''}
         <section class="sec how rv"><div class="sh"><h2>Comment ça marche</h2></div><div class="steps">
           <div class="step"><span class="n">1</span><div><b>Clique sur « Jouer »</b><small>Le jeu se lance tout de suite, sans rien installer.</small></div></div>
           <div class="step"><span class="n">2</span><div><b>Joue gratuitement</b><small>Aucun téléchargement, aucune inscription obligatoire.</small></div></div>
@@ -266,9 +317,10 @@
     $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
-    const h3 = $('.h3'); const go3d = () => window.Walax3D && h3 && h3.isConnected && window.Walax3D.mount(h3);
+    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX' }); };
     if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
-    tilt($('.h3win'), 6);
+    tilt($('.h3win'), 6); $$('.m5').forEach(m => tilt(m, 7)); counters($('#view'));
+    const sc = $('.scue'); if (sc) sc.onclick = e => { e.preventDefault(); $('#modes') && $('#modes').scrollIntoView({ behavior: 'smooth' }); };
   }
 
   // ---------- catégorie ----------
@@ -346,8 +398,9 @@
     try { f.src = 'about:blank'; } catch (e) { }
     f.remove();
   }
+  function enterAnim() { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   function route(play) {
-    stopGame(); if (window.Walax3D) window.Walax3D.unmount();
+    stopGame(); if (window.Walax3D) window.Walax3D.unmount(); enterAnim();
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
     if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
