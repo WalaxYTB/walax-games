@@ -60,6 +60,7 @@
     r.setProperty('--a1rgb', rgb(a1)); r.setProperty('--a2rgb', rgb(a2)); r.setProperty('--a4rgb', rgb(a4));
     for (const [i, k] of ['--bg', '--bg2', '--s1', '--s2'].entries()) t.bg ? r.setProperty(k, t.bg[i]) : r.removeProperty(k);
     document.documentElement.dataset.theme = t.id;
+    if (window.WalaxFx) { if (t.fx) WalaxFx.set(t.fx, t.c); else WalaxFx.stop(); }
   }
   // jetons Walax : 1 par minute de jeu + 25 par succès, moins les achats (même calcul que le serveur)
   const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb + (st.data.bonus || 0) + PARR.parrain * (st.data.parr || 0) - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
@@ -246,7 +247,7 @@
     if (k === 'avatar') return `<span class="pfav ${taille}">${avatar(it.id)}</span>`;
     if (k === 'cadre') return cadreSeul(it.id, choix('avatar', st), taille);
     if (k === 'fond') { const f = fd(it.id); return `<span class="fdmini ${f.c} ${taille}" style="${f.st}"></span>`; }
-    if (k === 'theme') return taille === 'sm2' ? thMini(it) : thPage(it);
+    if (k === 'theme') return (taille === 'sm2' ? thMini(it) : thPage(it)) + (it.fx && taille !== 'sm2' ? `<span class="fxtag">${I.spark} Animé</span>` : '');
     return `<span class="ttmini r${it.rar}">${esc(it.nom)}</span>`;
   }
   const GEM = '<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l3.5 5.5L12 21 2.5 9z" fill="#ff5c9a" stroke="#8a1040" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 9v12" fill="none" stroke="#ffd0e2" stroke-width="1" opacity=".8"/></svg>';
@@ -301,12 +302,14 @@
         <div class="czbar"><div class="czseg">${[['tout', 'Tout'], ['own', 'Possédés'], ['lk', 'À débloquer']].map(([k, t]) => `<button data-vue="${k}" class="${C.vue === k ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="czrars">${RAR.map((r, i) => `<button data-rar="${i}" class="${C.rar.has(i) ? 'on' : ''}" style="--rc:${r.c}" title="${r.nom}"><i></i>${r.nom}</button>`).join('')}</div>
           <label class="czq">${I.search}<input id="cz-q" placeholder="Rechercher" value="${esc(C.qBrut || '')}"></label></div>
+        ${C.onglet === 'theme' && window.WalaxFx ? `<div class="fxopt"><span>${I.spark}<b>Effets animés</b><small>Neige, braises, étoiles… derrière tout le site. Coupe-les si ton ordi rame.</small></span><button class="tgl ${WalaxFx.actif() ? 'on' : ''}" data-fx aria-label="Effets animés"><i></i></button></div>` : ''}
         ${!connecte ? `<div class="pfinv">${I.save}<div><b>Joue sans compte, garde tout avec un compte</b><span>Ton casier reste sur cet ordinateur. Crée un compte gratuit pour acheter avec tes jetons et tout garder partout.</span></div><button class="btn pri" data-act="compte">Créer mon compte</button></div>` : ''}
         ${C.vue !== 'lk' ? section('Possédés', A, 'Rien ici pour l\'instant.') : ''}${C.vue !== 'own' ? section('À débloquer', B, 'Tu as tout débloqué dans cette catégorie.') : ''}
       </div></div>`;
     const redessine = () => { const y = scrollY; casier(view, o); scrollTo(0, y); };
     view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { C.onglet = b.dataset.tab; C.sel = null; C.rar.clear(); C.q = C.qBrut = ''; casier(view, o); });
     view.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => { C.vue = b.dataset.vue; redessine(); });
+    const fxb = view.querySelector('[data-fx]'); if (fxb) fxb.onclick = () => { WalaxFx.basculer(!WalaxFx.actif()); appliquer(P.essai || choix('theme', P.st)); redessine(); };
     view.querySelectorAll('[data-rar]').forEach(b => b.onclick = () => { const r = +b.dataset.rar; C.rar.has(r) ? C.rar.delete(r) : C.rar.add(r); redessine(); });
     const q = view.querySelector('#cz-q'); let qt;
     q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { C.qBrut = q.value; C.q = sansAccent(q.value.trim()); redessine(); const e = view.querySelector('#cz-q'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }, 250); };
@@ -403,7 +406,7 @@
     const carte = t => { const ok = debloque(t, st), on = actuel === t.id, prix = t.r && t.r.prix, peut = prix && !ok && solde >= prix, prem = t.r && t.r.premium;
       return `<div class="thc ${on ? 'on' : ''} ${ok ? 'ok' : ''}" data-th="${t.id}" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[0] : '#07080d'};--ts:${t.bg ? t.bg[2] : '#12141f'}">
         <div class="thp"><div class="thbar"><i></i><i></i><i></i></div><div class="thbody"><b></b><span></span><span class="s"></span><em>Jouer</em></div><div class="thside"><i></i><i></i></div></div>
-        <div class="thb"><div><b>${esc(t.nom)}</b><small>${esc(t.desc || '')}</small></div>
+        ${t.fx ? `<span class="fxtag">${I.spark} Animé</span>` : ''}<div class="thb"><div><b>${esc(t.nom)}</b><small>${esc(t.desc || '')}</small></div>
         ${on ? `<span class="thst">${I.chk} Équipé</span>` : prem && !ok ? `<span class="thst prem">${GEM} Premium · bientôt</span>` : ok ? `<button class="btn pri sm" data-eq="${t.id}">Équiper</button>` : prix ? `<button class="btn ${peut ? 'pri' : 'ghost'} sm" data-buy="${t.id}" ${peut || !connecte ? '' : 'disabled'}>${COIN} ${nb(prix)}</button>` : `<span class="thst lk">${I.lock} ${esc(condTxt(t))}</span>`}</div>
         <button class="thtry" data-try="${t.id}">${I.eye} Essayer</button></div>`; };
     el.innerHTML = `<div class="thhead"><div class="thsolde">${COIN}<div><small>Tes jetons</small><b>${nb(solde)}</b></div></div>
@@ -425,6 +428,7 @@
   }
 
   const I = {
+    spark: '<svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.4L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>',
     copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',

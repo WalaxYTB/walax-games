@@ -122,7 +122,7 @@
   }
   async function profileModal() {
     let me = {}; try { me = await api('moi'); } catch (e) { if (!S.jeton) return accountModal(); }
-    modal(`<div class="prof"><div class="av">${esc(S.nom[0].toUpperCase())}</div><div><h2>${esc(S.nom)}</h2><p style="margin:0">Compte Walax Games</p></div></div>
+    modal(`<div class="prof">${WP() ? WP().mini('').replace(/<span class="nm">.*<\/span>/, '').replace('pfav sm', 'pfav md') : `<div class="av">${esc(S.nom[0].toUpperCase())}</div>`}<div><h2>${esc(S.nom)}</h2><p style="margin:0">Réglages du compte</p></div></div>
       <div class="psec"><h4>${mailI} Courriel de récupération</h4>${me.email ? `<p class="pv">${esc(me.email)}</p>` : '<p class="warn">Aucun courriel : si tu oublies ton mot de passe, tu ne pourras pas récupérer ton compte.</p>'}
         <div class="prow"><input id="pe" type="email" placeholder="${me.email ? 'Nouveau courriel' : 'toi@exemple.com'}" autocomplete="email"><button class="btn ghost sm" id="pe-go">${me.email ? 'Changer' : 'Ajouter'}</button></div></div>
       <div class="psec"><h4>${lockI} Changer le mot de passe</h4><div class="prow"><input id="pa" type="password" placeholder="Mot de passe actuel" autocomplete="current-password"><input id="pn" type="password" placeholder="Nouveau (6 min.)" autocomplete="new-password"><button class="btn ghost sm" id="pp-go">Changer</button></div></div>
@@ -327,13 +327,13 @@
         ${adSlot(C.blocBanniere, 970, 90)}
         ${soon.length ? `<section class="sec" id="bientot"><div class="sh"><h2>Bientôt sur Walax Games <small>Pas encore jouables : ils arrivent bientôt</small></h2></div><div class="grid">${soon.map(card).join('')}</div></section>` : ''}
         <section class="promo rv"><div><h2>Un compte pour tous les jeux</h2><p>Facultatif et gratuit. Ta progression, tes skins et tes achats te suivent dans chaque jeu Walax.</p>
-          <button class="btn pri" id="p-acc">${S.jeton ? 'Voir mon compte' : 'Créer mon compte gratuit'}</button></div>
+          <button class="btn pri" id="p-acc">${S.jeton ? 'Voir mon profil' : 'Créer mon compte gratuit'}</button></div>
           <div class="perks"><div class="perk"><span class="pi">${I.save}</span><div><b>Sauvegarde en ligne</b><small>Ne perds jamais ta collection.</small></div></div>
           <div class="perk"><span class="pi">${I.card}</span><div><b>Achats sécurisés</b><small>Paiement protégé par Stripe.</small></div></div></div></section>
       </div>`;
     $$('[data-play]').forEach(b => b.onclick = () => { if (PLEINE_PAGE) { addRecent(b.dataset.play); location.href = 'jeux/' + b.dataset.play + '/index.html'; } else go({ jeu: b.dataset.play, play: 1 }); });
     $$('[data-tr]').forEach(b => b.onclick = () => trailer(JEUX.find(x => x.id === b.dataset.tr)));
-    $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
+    $('#p-acc').onclick = () => S.jeton && WP() ? go({ profil: 1 }) : accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
     // heroVideo(g);   // vidéo de partie derrière le titre : essayée puis retirée (pas aimée)
