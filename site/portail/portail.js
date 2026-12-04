@@ -265,10 +265,10 @@
     const heroHtml = g ? `
       <section class="h3 hero5" style="--c:${g.couleur}"><div class="h3bg">${g.image ? `<img src="img/${g.id}-flou.jpg" alt="">` : ''}</div>
         <div class="hero-in">
-          <span class="kick"><i></i>Gratuit · Dans ton navigateur · Sans téléchargement</span>
+          <span class="kick"><i></i>Gratuit · Dans ton navigateur<em class="mhide"> · Sans téléchargement</em></span>
           <div class="vspace" aria-hidden="true"><span class="vtip">Clique sur les blocs</span></div>
           <h1 class="h1v">${esc(g.titre)}</h1>
-          <p class="h3lead">${esc(g.accroche)}.</p>
+          <p class="h3lead slog"><span>Survis</span><i></i><span>Forge</span><i></i><span>Domine</span></p>
           <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost big" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
           <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} En ligne avec tes amis</li></ul>
         </div>
@@ -317,7 +317,8 @@
     $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
-    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX' }); };
+    heroVideo(g);
+    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX', video: true }); };
     if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
     tilt($('.h3win'), 6); $$('.m5').forEach(m => tilt(m, 7)); counters($('#view'));
     const sc = $('.scue'); if (sc) sc.onclick = e => { e.preventDefault(); $('#modes') && $('#modes').scrollIntoView({ behavior: 'smooth' }); };
@@ -398,9 +399,21 @@
     try { f.src = 'about:blank'; } catch (e) { }
     f.remove();
   }
+  // Images de partie en plein écran derrière l'accueil (s'efface quand on fait défiler)
+  let hv = null, hvScroll = null;
+  function heroVideo(g) {
+    stopHeroVideo(); if (!g || !g.video || !AUTOVIDEO) return;
+    hv = document.createElement('div'); hv.className = 'bgvid';
+    hv.innerHTML = `<video muted loop playsinline autoplay preload="auto" poster="${esc(g.image || '')}" src="${esc(vid(g, g.video))}"></video><span class="bgshade"></span>`;
+    document.body.prepend(hv);
+    const v = hv.querySelector('video'); v.play && v.play().catch(() => { });
+    hvScroll = () => { const s = Math.min(1.5, scrollY / Math.max(1, innerHeight)); hv.style.opacity = String(Math.max(0, 1 - s * .9)); const vv = hv.querySelector('video'); if (s > 1.3) { if (!vv.paused) vv.pause(); } else if (vv.paused) vv.play().catch(() => { }); };
+    addEventListener('scroll', hvScroll, { passive: true }); hvScroll();
+  }
+  function stopHeroVideo() { if (hvScroll) removeEventListener('scroll', hvScroll); hvScroll = null; if (hv) { const v = hv.querySelector('video'); try { v.pause(); } catch (e) { } hv.remove(); hv = null; } }
   function enterAnim() { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   function route(play) {
-    stopGame(); if (window.Walax3D) window.Walax3D.unmount(); enterAnim();
+    stopGame(); stopHeroVideo(); if (window.Walax3D) window.Walax3D.unmount(); enterAnim();
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
     if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }

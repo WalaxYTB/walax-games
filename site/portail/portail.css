@@ -409,3 +409,16 @@ body.cur-on .cdot,body.cur-on .cring{opacity:1}
 @media (max-width:760px){.hero5{padding:90px 14px 70px;min-height:92vh}.btn.big{width:100%}.hero5 .btns{flex-direction:column;width:100%}.tk span{font-size:16px}.big2{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.tk{animation:none}.scue span{animation:none}}
 @media (max-width:760px){.vtip{display:none}body.has3d .vspace{height:clamp(150px,24vh,220px)}}
+/* ---- v5.1 : images de partie en plein écran derrière l'accueil ---- */
+.bgvid{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity .2s linear}
+.bgvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);animation:vidIn 1.6s ease both}
+@keyframes vidIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:scale(1.04)}}
+.bgshade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(7,8,13,.25),rgba(7,8,13,.78) 70%),linear-gradient(180deg,rgba(7,8,13,.55) 0%,rgba(7,8,13,.15) 35%,rgba(7,8,13,.6) 75%,#07080d 100%)}
+.bg3d{z-index:1!important}
+#view,.foot,.seo{z-index:2}
+body:has(.bgvid) .hero5 .h3bg{display:none}
+.slog{display:flex;align-items:center;gap:18px;font:900 italic clamp(18px,2vw,26px)/1 Rubik!important;text-transform:uppercase;letter-spacing:4px}
+.slog span{color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.8)}
+.slog i{width:9px;height:9px;background:var(--grad);transform:rotate(45deg);box-shadow:0 0 14px rgba(255,61,110,.8)}
+.kick em.mhide{font-style:normal}
+@media (max-width:760px){.kick em.mhide{display:none}body.has3d .vspace{height:clamp(190px,31vh,260px)}.slog{gap:10px;letter-spacing:2px;font-size:16px!important;margin-top:24px!important}}

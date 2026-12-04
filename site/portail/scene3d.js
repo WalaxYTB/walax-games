@@ -63,7 +63,7 @@ function mount(opts = {}) {
     tBase.push([x - W / 2 + .5, -z + 16, Math.random() * 6.28]);
     c.copy(dark).lerp(grad(x / (W - 1)), .16 + Math.random() * .14); terrain.setColorAt(k++, c);
   }
-  terrain.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(terrain);
+  terrain.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (!opts.video) scene.add(terrain);
 
   // ---------- titre en blocs ----------
   const cells = [];
@@ -75,7 +75,7 @@ function mount(opts = {}) {
   }
   const totalW = col - GAP;
   const bGeo = new THREE.BoxGeometry(.94, .94, .94);
-  const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .15, emissive: 0x220818, emissiveIntensity: 1 });
+  const bMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .15, emissive: opts.video ? 0x3a1030 : 0x220818, emissiveIntensity: 1 });
   const blocks = new THREE.InstancedMesh(bGeo, bMat, cells.length);
   blocks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const B = cells.map((cl, i) => {
@@ -170,7 +170,7 @@ function mount(opts = {}) {
 
 
     // terrain
-    k = 0;
+    k = 0; if (!opts.video)
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
       const b = tBase[k];
       const h = .35 + 1.4 * (Math.sin(b[0] * .3 + t * .9) * .5 + .5) * (Math.cos(b[1] * .26 - t * .7) * .5 + .5) + Math.sin(t * 1.6 + b[2]) * .08 + Math.max(0, -b[1] - 12) * .14;
@@ -186,7 +186,7 @@ function mount(opts = {}) {
     pts.rotation.y = Math.sin(t * .05) * .1; pts.position.y = Math.sin(t * .3) * .4;
     pA.position.x = -10 + Math.sin(t * .4) * 7; pB.position.x = 12 + Math.cos(t * .35) * 7; pC.position.y = 3 + Math.sin(t * .8) * 1.5;
     // plus bas dans la page, la scène s'efface derrière le contenu
-    cv.style.opacity = String(Math.max(.28, 1 - s * .45));
+    cv.style.opacity = String(opts.video ? Math.max(0, 1 - s * .8) : Math.max(.28, 1 - s * .45));
     renderer.render(scene, cam);
     last = now;
   }
