@@ -96,8 +96,19 @@
       let parrain; try { parrain = isNew ? localStorage.getItem('walax-parrain') || undefined : undefined; } catch (e) { }
       const d = await api(mode, { nom, pass, email, parrain }); S.nom = d.nom; S.jeton = d.jeton; saveS(); closeModal(); if (parrain) try { localStorage.removeItem('walax-parrain'); } catch (e) { }
       toast(isNew ? `Bienvenue, ${d.nom} !` : `Content de te revoir, ${d.nom}`);
+      setTimeout(cadeauAttente, 1200);
     }));
   }
+  // Code cadeau (lien walaxgames.com/?cadeau=CODE) : utilisé dès que le joueur est connecté
+  async function utiliserCadeau(code) {
+    try { const d = await api('cadeau', { code }); try { localStorage.removeItem('walax-cadeau'); } catch (e) { }
+      const n = Number(d.n).toLocaleString(LOCALE || 'fr-CA'), jeu = (JEUX.find(x => x.id === d.jeu) || {}).titre || d.jeu;
+      modal(`<div class="mhead"><span class="mlogo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8C10 4 6.5 4.5 7 7c.3 1.2 2.5 1 5 1 2.5 0 4.7.2 5-1 .5-2.5-3-3-5 1"/></svg></span><h2>Cadeau reçu</h2><p><b>${n} ${esc(d.monnaie)}</b> pour ${esc(jeu)} ont été ajoutés à ton compte. Lance ${esc(jeu)} sur le site en étant connecté pour les recevoir.</p></div><button class="btn pri mgo" id="cd-go">Jouer à ${esc(jeu)}</button>`);
+      $('#cd-go').onclick = () => { closeModal(); go({ jeu: d.jeu }); };
+      window.WalaxSfx && WalaxSfx.play('succes');
+    } catch (e) { try { localStorage.removeItem('walax-cadeau'); } catch (x) { } toast(e.message); }
+  }
+  function cadeauAttente() { let c = ''; try { c = localStorage.getItem('walax-cadeau') || ''; } catch (e) { } if (c && S.jeton) utiliserCadeau(c); }
   function forgotModal(pre = '') {
     modal(`<div class="mhead"><span class="mlogo ico">${lockI}</span><h2>Mot de passe oublié</h2><p>Entre ton nom de joueur ou ton courriel. Si un courriel est lié à ton compte, on t'envoie un lien pour choisir un nouveau mot de passe.</p></div>
       ${fld('m-n', 'Nom de joueur ou courriel', userI, `maxlength="254" autocomplete="username" value="${esc(pre)}"`)}
@@ -519,6 +530,7 @@
     if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
     else if (p.get('parrain')) { try { localStorage.setItem('walax-parrain', p.get('parrain').slice(0, 40)); } catch (e) { } history.replaceState(null, '', location.pathname); if (!S.jeton) setTimeout(() => accountModal('inscription'), 300); }
+    else if (p.get('cadeau')) { try { localStorage.setItem('walax-cadeau', p.get('cadeau').slice(0, 40)); } catch (e) { } history.replaceState(null, '', location.pathname); if (S.jeton) setTimeout(cadeauAttente, 300); else setTimeout(() => { accountModal('connexion'); toast('Connecte-toi pour recevoir ton cadeau'); }, 300); }
     else if (p.has('connexion')) { history.replaceState(null, '', location.pathname); setTimeout(() => accountModal(S.jeton ? '' : 'connexion'), 50); }
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine', 'playing');

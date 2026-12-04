@@ -70,6 +70,11 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const json = (o, status = 200) => Response.json(o, { status });
 const err = (msg, status = 400) => json({ erreur: msg }, status);
+// Codes cadeaux : seule l'empreinte SHA-256 du code est ici (le code lui-même n'est jamais dans le dépôt).
+// Empreinte = sha256 du code en majuscules sans tirets ni espaces. max = nombre de comptes qui peuvent l'utiliser.
+const CADEAUX = {
+  '29966c212ac201f00c49e90d20224797da30160e32b27b00bea95ed7bd52cf4a': { jeu: 'voxide', n: 13500, max: 1 },   // décembre 2026 : pour le petit frère de Cédrik
+};
 async function hashPass(pass, salt) {
   const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 100000 }, key, 256));
@@ -94,6 +99,7 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS profils (nom TEXT PRIMARY KEY, data TEXT, maj INTEGER);
       CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
+      CREATE TABLE IF NOT EXISTS cadeaux (h TEXT, nom TEXT, quand INTEGER, PRIMARY KEY (h, nom));
       CREATE TABLE IF NOT EXISTS parrainages (filleul TEXT PRIMARY KEY, parrain TEXT, quand INTEGER, valide INTEGER DEFAULT 0);`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
@@ -282,6 +288,19 @@ export class Bank extends DurableObject {
         return json({ nom: c.nom, cree: c.cree, vu: p ? p.maj : 0, relation, carriere: carriere(this.cloudVx(c.nom)), data: d });
       }
       const nom = this.user(req); if (!nom) return err('Connexion requise', 401);
+      // code cadeau : crédite la monnaie d'un jeu (reçue au prochain lancement du jeu sur le site, connecté)
+      if (path === 'cadeau' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const brut = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
+        const ip = req.headers.get('CF-Connecting-IP') || '?', k = 'cad:' + ip, f = this.fails.get(k) || { n: 0, t: Date.now() };
+        if (Date.now() - f.t > 600e3) { f.n = 0; f.t = Date.now(); } if (f.n >= 10) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
+        const h = hex(await crypto.subtle.digest('SHA-256', enc.encode(brut))), c = CADEAUX[h];
+        if (!brut || !c) { f.n++; this.fails.set(k, f); return err('Code invalide'); }
+        if (this.one('SELECT h FROM cadeaux WHERE h = ? AND nom = ?', h, nom)) return err('Tu as déjà utilisé ce code');
+        const u = this.one('SELECT COUNT(*) AS n FROM cadeaux WHERE h = ?', h); if (u && u.n >= (c.max || 1)) return err('Ce code a déjà été utilisé');
+        this.sql.exec('INSERT INTO cadeaux VALUES (?, ?, ?)', h, nom, Date.now());
+        this.sql.exec('INSERT INTO soldes (nom, jeu, a_reclamer, total) VALUES (?, ?, ?, 0) ON CONFLICT(nom, jeu) DO UPDATE SET a_reclamer = a_reclamer + excluded.a_reclamer', nom, c.jeu, c.n);
+        return json({ ok: true, jeu: c.jeu, n: c.n, monnaie: (JEUX[c.jeu] || {}).monnaie || '' });
+      }
       // profil du joueur : temps de jeu (mesuré par les jeux), succès, avatar/cadre/bannière/titre. Une seule requête à l'ouverture du site.
       if (path === 'profil' && (m === 'POST' || m === 'GET')) {
         const b = m === 'POST' ? await req.json().catch(() => ({})) : {};
