@@ -13,7 +13,15 @@ export const PACKS = {
   p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Trésor de runes' },
   p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Butin du Jarl' },
 };
-const itchPacks = env => { try { return JSON.parse(env.ITCH_PACKS || '{}'); } catch (e) { return {}; } };
+// produits itch.io des packs (pas secret : identifiants publics). La variable Cloudflare ITCH_PACKS peut les remplacer.
+const ITCH_PACKS_DEF = { voxide: {
+  p1: { id: 5514068, url: 'https://walax.itch.io/voxide-pochette', prix: '4,49 $ US' },
+  p2: { id: 5514076, url: 'https://walax.itch.io/voxide-sac', prix: '7,99 $ US' },
+  p3: { id: 5514085, url: 'https://walax.itch.io/voxide-coffre', prix: '19,99 $ US' },
+  p4: { id: 5514089, url: 'https://walax.itch.io/voxide-tresor', prix: '31,99 $ US' },
+  p5: { id: 5514094, url: 'https://walax.itch.io/voxide-montagne', prix: '77,99 $ US' } } };
+const ITCH_OAUTH_DEF = '';   // identifiant (public) de l'application OAuth itch.io
+const itchPacks = env => { try { return env.ITCH_PACKS ? JSON.parse(env.ITCH_PACKS) : ITCH_PACKS_DEF; } catch (e) { return ITCH_PACKS_DEF; } };
 export const JEUX = {
   valhook: { monnaie: 'runes', packs: PACKS },
   concierge: { monnaie: 'gemmes', packs: {
@@ -116,7 +124,7 @@ export class Bank extends DurableObject {
       if (path === 'itch/config' && m === 'GET') {
         const j = jeuDe(url.searchParams.get('jeu')), P = itchPacks(this.env)[j] || {};
         const packs = Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => ({ pack: k, url: v.url, prix: v.prix || '', nom: JEUX[j].packs[k].nom, gems: JEUX[j].packs[k].runes + JEUX[j].packs[k].bonus, cents: JEUX[j].packs[k].cents }));
-        return json({ actif: !!(this.env.ITCH_API_KEY && packs.length), client_id: this.env.ITCH_OAUTH_ID || '', monnaie: JEUX[j].monnaie, packs });
+        return json({ actif: !!(this.env.ITCH_API_KEY && packs.length), client_id: this.env.ITCH_OAUTH_ID || ITCH_OAUTH_DEF, monnaie: JEUX[j].monnaie, packs });
       }
       if (path === 'itch/reclamer' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const j = jeuDe(b.jeu), P = itchPacks(this.env)[j] || {}, KEY = this.env.ITCH_API_KEY;
