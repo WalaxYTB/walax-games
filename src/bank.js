@@ -133,7 +133,7 @@ export class Bank extends DurableObject {
         let uid = null, gems = 0; const lignes = [];
         const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte }); };
         const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (r.purchases || [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
-        if (b.token) {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
+        if (b.token) try {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
           const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
           if (!uid && !b.cle) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
           // clés possédées par le joueur (son propre jeton, portée profile:owned) : pas besoin de la clé API du vendeur
@@ -143,7 +143,7 @@ export class Bank extends DurableObject {
             for (const k of L) { const pack = ids[String(k.game_id)]; if (pack && k.purchase_id) prendre('p:' + k.purchase_id, pack, 1); }
             if (!L.length) break;
           }
-        }
+        } catch (e) { if (!b.cle) throw e; console.log('itch jeton', e && e.message); }
         if (b.cle && !KEY) return err('Connecte ton compte itch.io pour recevoir tes éclats');
         if (b.cle) {     // clé ou lien de téléchargement collé par le joueur
           const k = (String(b.cle).match(/[A-Za-z0-9_-]{20,}/g) || []).pop(); if (!k) return err('Clé invalide');
@@ -271,7 +271,7 @@ export class Bank extends DurableObject {
         return json({ url: d.url });
       }
       return err('Route inconnue', 404);
-    } catch (e) { return err('Erreur serveur', 500); }
+    } catch (e) { console.log('ERR', path, e && e.stack); return err('Erreur serveur (' + String(e && e.message || e).slice(0, 80) + ')', 500); }
   }
 
   // Stripe confirme le paiement ici. La signature prouve que le message vient bien de Stripe.
