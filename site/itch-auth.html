@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connexion itch.io</title>
+<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0b0d14;color:#e8ecf4;font:600 16px system-ui,sans-serif;text-align:center}b{display:block;font-size:20px;margin-bottom:6px}small{opacity:.7}</style></head>
+<body><div><b id="t">Connexion à itch.io…</b><small id="s">Cette fenêtre va se fermer toute seule.</small></div>
+<script>
+// Retour de la connexion itch.io (OAuth) : on renvoie le jeton au jeu qui a ouvert cette fenêtre, puis on ferme.
+(function () {
+  var h = new URLSearchParams(location.hash.slice(1)), tok = h.get('access_token'), st = h.get('state') || '';
+  if (tok && window.opener) { try { window.opener.postMessage({ itchToken: tok, state: st }, '*'); } catch (e) {} setTimeout(function () { window.close(); }, 400); }
+  else if (tok) { try { localStorage.setItem('walax_itch_token', tok); } catch (e) {} document.getElementById('t').textContent = 'Compte itch.io connecté'; document.getElementById('s').textContent = 'Tu peux fermer cette fenêtre et revenir au jeu.'; }
+  else { document.getElementById('t').textContent = 'Connexion annulée'; document.getElementById('s').textContent = 'Ferme cette fenêtre et réessaie depuis le jeu.'; }
+})();
+</script></body></html>

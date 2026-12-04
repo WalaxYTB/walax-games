@@ -13,6 +13,7 @@ export const PACKS = {
   p3: { runes: 2400, bonus: 400, cents: 1999, nom: 'Trésor de runes' },
   p4: { runes: 6500, bonus: 1500, cents: 4999, nom: 'Butin du Jarl' },
 };
+const itchPacks = env => { try { return JSON.parse(env.ITCH_PACKS || '{}'); } catch (e) { return {}; } };
 export const JEUX = {
   valhook: { monnaie: 'runes', packs: PACKS },
   concierge: { monnaie: 'gemmes', packs: {
@@ -61,7 +62,9 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS soldes (nom TEXT, jeu TEXT, a_reclamer INTEGER DEFAULT 0, total INTEGER DEFAULT 0, PRIMARY KEY (nom, jeu));
       CREATE TABLE IF NOT EXISTS reinit (h TEXT PRIMARY KEY, nom TEXT, expire INTEGER);
       CREATE TABLE IF NOT EXISTS pseudos (jeu TEXT, nom_bas TEXT, nom TEXT, cle TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
-      CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));`);
+      CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
+      CREATE TABLE IF NOT EXISTS itch_achats (cle TEXT PRIMARY KEY, jeu TEXT, pack TEXT, qte INTEGER, maj INTEGER);
+      CREATE TABLE IF NOT EXISTS sauvegardes_jeu (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
@@ -104,6 +107,42 @@ export class Bank extends DurableObject {
       }
       // Carrière publique d'un joueur (classement : cliquer sur un joueur montre ses stats).
       // Seul le propriétaire du pseudo (même clé que /pseudo) peut l'écrire. Le jeu l'envoie au plus une fois toutes les 10 min.
+      // ===== ACHATS SUR ITCH.IO (sans Stripe) =====
+      // Chaque pack d'un jeu est un produit payant sur itch.io (encaissé par itch.io). Réglages Cloudflare (Variables) :
+      //   ITCH_API_KEY  (secret) : clé API itch.io du vendeur (Paramètres itch.io > API keys)
+      //   ITCH_OAUTH_ID (texte)  : identifiant de l'application OAuth itch.io (bouton « Connecter itch.io »)
+      //   ITCH_PACKS    (texte)  : {"voxide":{"p1":{"id":1234567,"url":"https://xxx.itch.io/voxide-pochette"}, ...}}
+      // Chaque achat (ou clé) n'est crédité qu'UNE fois, au premier joueur qui le réclame.
+      if (path === 'itch/config' && m === 'GET') {
+        const j = jeuDe(url.searchParams.get('jeu')), P = itchPacks(this.env)[j] || {};
+        const packs = Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => ({ pack: k, url: v.url, nom: JEUX[j].packs[k].nom, gems: JEUX[j].packs[k].runes + JEUX[j].packs[k].bonus, cents: JEUX[j].packs[k].cents }));
+        return json({ actif: !!(this.env.ITCH_API_KEY && packs.length), client_id: this.env.ITCH_OAUTH_ID || '', monnaie: JEUX[j].monnaie, packs });
+      }
+      if (path === 'itch/reclamer' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const j = jeuDe(b.jeu), P = itchPacks(this.env)[j] || {}, KEY = this.env.ITCH_API_KEY;
+        if (!KEY || !Object.keys(P).length) return err('Les achats itch.io ne sont pas encore activés', 503);
+        const api = (u, tok) => fetch('https://api.itch.io' + u, { headers: { Authorization: 'Bearer ' + (tok || KEY) } }).then(r => r.json()).catch(() => ({}));
+        let uid = null, gems = 0; const lignes = [];
+        const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte }); };
+        const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (r.purchases || [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
+        if (b.token) {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
+          const pr = await api('/profile', String(b.token).slice(0, 200)); uid = pr && pr.user && pr.user.id;
+          if (!uid) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
+          for (const [pack, v] of Object.entries(P)) if (JEUX[j].packs[pack]) await achatsDe(uid, pack, v.id);
+        }
+        if (b.cle) {     // clé ou lien de téléchargement collé par le joueur
+          const k = (String(b.cle).match(/[A-Za-z0-9_-]{20,}/g) || []).pop(); if (!k) return err('Clé invalide');
+          let trouve = false;
+          for (const [pack, v] of Object.entries(P)) { if (!JEUX[j].packs[pack]) continue;
+            const r = await api('/games/' + v.id + '/download_keys?download_key=' + encodeURIComponent(k)); const dk = r && r.download_key; if (!dk) continue; trouve = true;
+            const n0 = lignes.length;
+            if (dk.owner && dk.owner.id) await achatsDe(dk.owner.id, pack, v.id);   // tous ses achats de ce pack (sans doublon)
+            if (lignes.length === n0 && !(dk.owner && dk.owner.id)) prendre('k:' + dk.id, pack, 1);   // achat sans compte itch.io
+          }
+          if (!trouve) return err('Cette clé ne correspond à aucun pack de ce jeu');
+        }
+        return json({ ok: true, gems, achats: lignes, uid });
+      }
       if (path === 'carriere' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const jeu = String(b.jeu || '').slice(0, 20), cle = String(b.cle || ''), bas = String(b.nom || '').replace(/\s+/g, ' ').trim().slice(0, 14).toLowerCase();
         if (!/^[a-z0-9_-]{2,20}$/.test(jeu) || !/^[a-f0-9]{16,64}$/.test(cle) || bas.length < 2) return err('Requête invalide');
@@ -185,6 +224,14 @@ export class Bank extends DurableObject {
         const c = this.one('SELECT a_reclamer FROM soldes WHERE nom = ? AND jeu = ?', nom, j); const n = c ? c.a_reclamer : 0;
         if (n > 0) this.sql.exec('UPDATE soldes SET a_reclamer = 0 WHERE nom = ? AND jeu = ?', nom, j);
         return json({ montant: n, monnaie: JEUX[j].monnaie });
+      }
+      // sauvegarde d'un jeu précis (VOXIDE…) liée au compte Walax : la même partout (site, Steam, itch.io, mobile)
+      if (path === 'sauvegarde-jeu' && m === 'GET') { const j = jeuDe(url.searchParams.get('jeu')); const s = this.one('SELECT profil, maj FROM sauvegardes_jeu WHERE nom = ? AND jeu = ?', nom, j); return json(s ? { profil: JSON.parse(s.profil), maj: s.maj } : { profil: null, maj: 0 }); }
+      if (path === 'sauvegarde-jeu' && m === 'PUT') {
+        const j = jeuDe(url.searchParams.get('jeu')); const txt = await req.text(); if (txt.length > 900000) return err('Sauvegarde trop grosse', 413);
+        const b = JSON.parse(txt); if (!b || typeof b.profil !== 'object' || !b.profil) return err('Sauvegarde invalide');
+        const maj = Number(b.maj) || Date.now(); this.sql.exec('INSERT INTO sauvegardes_jeu VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET profil = excluded.profil, maj = excluded.maj', nom, j, JSON.stringify(b.profil), maj);
+        return json({ ok: true, maj });
       }
       if (path === 'sauvegarde' && m === 'GET') { const s = this.one('SELECT profil, maj FROM sauvegardes WHERE nom = ?', nom); return json(s ? { profil: JSON.parse(s.profil), maj: s.maj } : { profil: null }); }
       if (path === 'sauvegarde' && m === 'PUT') {
