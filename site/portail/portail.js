@@ -1,5 +1,6 @@
 // Walax Games — portail v2 (accueil, catégories, page de jeu, recherche, compte unique)
 (() => {
+  const LOCALE = (window.WalaxI18n && WalaxI18n.loc) || 'fr-CA';
   const C = window.WALAX || {}; const API = (C.serveur || '') + '/api/';
   const KEY = 'valhook_compte';            // même session que dans les jeux
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -53,8 +54,8 @@
   function renderAcc() {
     const b = $('#accbtn');
     majBadge();
-    if (S.jeton) { b.className = 'acc'; b.innerHTML = WP() ? WP().mini(S.nom) : `<span class="av">${esc(S.nom[0].toUpperCase())}</span><span class="nm">${esc(S.nom)}</span>`; b.title = 'Mon profil'; }
-    else { b.className = 'acc out'; b.innerHTML = 'Se connecter'; }
+    if (S.jeton) { b.className = 'acc'; b.setAttribute('translate', 'no'); b.innerHTML = WP() ? WP().mini(S.nom) : `<span class="av">${esc(S.nom[0].toUpperCase())}</span><span class="nm">${esc(S.nom)}</span>`; b.title = 'Mon profil'; }
+    else { b.className = 'acc out'; b.removeAttribute('translate'); b.innerHTML = 'Se connecter'; }
   }
   function modal(html) { if (window.WalaxSfx && $('#modal').hidden) WalaxSfx.play('ouvrir'); $('#mbox').innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>` + html; $('#modal').hidden = false; $('#mbox [data-x]').onclick = closeModal; }
   function closeModal() { $('#modal').hidden = true; }
@@ -408,13 +409,13 @@
       const tot = pk.runes + (pk.bonus || 0), tag = i === nb - 1 && nb > 2 ? '<span class="tg best">Meilleure valeur</span>' : i === 1 ? '<span class="tg">Populaire</span>' : '';
       return `<div class="spk rv" data-pk="${pid}">${tag}<div class="art">${illus(i)}</div><div class="bd">
         <div class="nm">${esc((pk.nom || '').replace(/gemmes/i, cfg.mon) || (tot + ' ' + cfg.mon))}</div>
-        <div class="q">${tot.toLocaleString('fr-CA')} <small>${esc(cfg.mon)}</small></div>${pk.bonus ? `<div class="bn">dont ${pk.bonus.toLocaleString('fr-CA')} offerts</div>` : '<div class="bn">&nbsp;</div>'}
+        <div class="q">${tot.toLocaleString(LOCALE)} <small>${esc(cfg.mon)}</small></div>${pk.bonus ? `<div class="bn">dont ${pk.bonus.toLocaleString(LOCALE)} offerts</div>` : '<div class="bn">&nbsp;</div>'}
         ${ITCH ? (dispo && it[pid] ? `<a class="btn pri" href="${esc(it[pid].url)}" target="_blank" rel="noopener">${esc(it[pid].prix || 'Acheter')}</a>` : '<button class="btn pri" disabled>Bientôt</button>') : `<button class="btn pri" ${dispo ? '' : 'disabled'}>${soon ? 'Bientôt' : dispo ? prix(pk.cents) : 'Bientôt'}</button>`}</div></div>`;
     }).join('');
     $$('.spk', el).forEach(c => { tilt(c, 8); const b = $('button', c); if (b && !ITCH) b.onclick = () => buy(g, c.dataset.pk, b); const a = $('a.btn', c); if (a) a.onclick = () => toast('Après l\'achat, ouvre ' + g.titre + ' > Boutique et connecte ton compte itch.io'); });
     reveal(el);
   }
-  const prix = c => (c / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' });
+  const prix = c => (c / 100).toLocaleString(LOCALE, { style: 'currency', currency: 'CAD' });
   async function buy(g, pack, btn) {
     if (!S.jeton) { accountModal('connexion'); toast('Connecte-toi d\'abord'); return; }
     const win = window.open('', '_blank'); const t = btn.innerHTML; btn.disabled = true; btn.textContent = 'Ouverture…';
@@ -534,6 +535,16 @@
   // pubs (seulement si des blocs sont configurés)
   if (C.adsClient && (C.blocBanniere || C.blocCote) && !/X{6}/.test(C.adsClient)) { const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + C.adsClient; document.head.appendChild(s); }
 
+  // choix de la langue (le site se traduit tout seul selon la langue de l'ordi)
+  const LI = window.WalaxI18n, lb = $('#langbtn');
+  if (LI && lb) {
+    const glob = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>';
+    lb.innerHTML = glob + '<b translate="no">' + LI.lang.toUpperCase() + '</b>';
+    const lm = $('#langm'); lm.innerHTML = Object.entries(LI.langues).map(([k, v]) => `<button data-l="${k}" class="${k === LI.lang ? 'on' : ''}" translate="no"><b>${k.toUpperCase()}</b>${v}</button>`).join('');
+    lb.onclick = e => { e.stopPropagation(); lm.hidden = !lm.hidden; };
+    lm.onclick = e => { const b = e.target.closest('[data-l]'); if (b) LI.choisir(b.dataset.l); };
+    addEventListener('click', () => { lm.hidden = true; });
+  } else if (lb) $('#langw').remove();
   // bouton haut-parleur : coupe ou remet les sons du site
   const sonI = on => on ? '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
   const sb = $('#sonbtn'); if (sb && window.WalaxSfx) { const maj = () => { sb.innerHTML = sonI(WalaxSfx.actif()); sb.classList.toggle('off', !WalaxSfx.actif()); }; maj(); sb.onclick = () => { WalaxSfx.basculer(!WalaxSfx.actif()); maj(); if (WalaxSfx.actif()) WalaxSfx.play('pop'); toast(WalaxSfx.actif() ? 'Sons activés' : 'Sons coupés'); }; } else if (sb) sb.remove();

@@ -4,6 +4,7 @@
    - Le portail envoie tout en UNE requête (/api/profil) à son ouverture, à la place de /api/moi.
    - Sans compte, le profil reste dans ce navigateur ('walax-profil') et rejoint le compte à la connexion. */
 (() => {
+  const LOCALE = (window.WalaxI18n && WalaxI18n.loc) || 'fr-CA';
   const KEY = 'valhook_compte', LOC = 'walax-profil', CACHE = 'walax-profil-cache', ATT = 'walax-temps-att', SATT = 'walax-succes-att';
   const API = '/api/';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +174,7 @@
   function fd(id) { const it = item('fond', id) || item('fond', 'nuit'); return it.f ? { c: `fd-gen fds-${it.s}`, st: `--b1:${it.f[0]};--b2:${it.f[1]}` } : { c: 'fd-' + it.id, st: it.img ? `--fimg:url('/${it.img}')` : '' }; }
   const fondStyle = id => fd(id).st;
   const duree = s => { s = Math.round(s); const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? `${hh} h ${String(mm).padStart(2, '0')}` : `${mm} min`; };
-  const nb = n => Number(n || 0).toLocaleString('fr-CA');
+  const nb = n => Number(n || 0).toLocaleString(LOCALE);
   const pct = (v, b) => Math.max(0, Math.min(100, Math.round(v / b * 100)));
   const prog = (s, ctx) => { const v = s.v(ctx) || 0; return s.duree ? `${duree(Math.min(v, s.but))} / ${duree(s.but)}` : `${nb(Math.min(v, s.but))} / ${nb(s.but)}`; };
 
@@ -208,11 +209,11 @@
     const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre', theme: 'Thème du site' };
     const filtre = o.filtre || 'tous';
     const carte = s => { const ok = fait(s), v = ctx && !ok ? s.v(ctx) || 0 : 0; return `<div class="sc ${ok ? 'ok' : ''} t${s.t}">${medaille(s, ok)}<div class="scb"><small>${esc(NOMS[s.jeu])} · ${TIER[s.t][0]}</small><b>${esc(s.nom)}</b><p>${esc(s.desc)}</p>
-      ${ok ? `<span class="scd">${I.chk} Débloqué le ${new Date(st.data.succes[s.id]).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span>` : ctx ? `<div class="scp"><i style="width:${pct(v, s.but)}%"></i></div><span class="scv">${prog(s, ctx)}</span>` : '<span class="scv">Pas encore débloqué</span>'}</div><em>+${TIER[s.t][2]} XP</em></div>`; };
+      ${ok ? `<span class="scd">${I.chk} Débloqué le ${new Date(st.data.succes[s.id]).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}</span>` : ctx ? `<div class="scp"><i style="width:${pct(v, s.but)}%"></i></div><span class="scv">${prog(s, ctx)}</span>` : '<span class="scv">Pas encore débloqué</span>'}</div><em>+${TIER[s.t][2]} XP</em></div>`; };
     view.innerHTML = `<div class="pf">
       <section class="pfh ${fd(fdc).c}" style="${fd(fdc).st}"><div class="pfhin wrap">
         ${cadre(st, 'big')}
-        <div class="pfid">${titre ? `<span class="pftt">${esc(titre)}</span>` : ''}<h1>${esc(nom || 'Joueur invité')}</h1>
+        <div class="pfid">${titre ? `<span class="pftt">${esc(titre)}</span>` : ''}<h1 translate="${nom ? 'no' : 'yes'}">${esc(nom || 'Joueur invité')}</h1>
           <div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div><small>${st.niv >= 100 ? 'Niveau maximum' : `${nb(st.xp - st.bas)} / ${nb(st.haut - st.bas)} XP pour le niveau ${st.niv + 1}`}</small>${moi ? `<button class="pfcoin" data-pf="themes" title="Dépense tes jetons dans la boutique de thèmes">${COIN}<b>${nb(jetons(st))}</b> jetons</button>` : ''}</div></div>
         <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Ouvrir le casier</button><button class="btn ghost" data-pf="amis">${I.users} Amis</button>` : sess().jeton ? (o.rel === 'ami' ? `<span class="pfrel">${I.chk} Ami</span>` : o.rel === 'envoyee' ? `<span class="pfrel att">Demande envoyée</span>` : o.rel === 'recue' ? `<button class="btn pri" data-pf="accepter">${I.users} Accepter sa demande</button>` : `<button class="btn pri" data-pf="ajouter">${I.users} Ajouter en ami</button>`) : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
       </div></section>
@@ -222,7 +223,7 @@
           <div><span>${I.clock}</span><b>${duree(st.temps)}</b><small>Temps de jeu</small></div>
           <div><span>${I.trophy}</span><b>${st.nb} <em>/ ${SUCCES.length}</em></b><small>Succès</small></div>
           <div><span>${I.xp}</span><b>${nb(st.xp)}</b><small>XP totale</small></div>
-          <div><span>${I.cal}</span><b>${cree ? new Date(cree).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' }) : moi && !sess().jeton ? 'Invité' : '—'}</b><small>${!moi && o.vu ? 'Membre depuis · vu ' + depuis(o.vu) : 'Membre depuis'}</small></div>
+          <div><span>${I.cal}</span><b>${cree ? new Date(cree).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }) : moi && !sess().jeton ? 'Invité' : '—'}</b><small>${!moi && o.vu ? 'Membre depuis · vu ' + depuis(o.vu) : 'Membre depuis'}</small></div>
         </div>
         ${blocCarriere(moi ? plusAvancee(carriereLocale(), P.extra.carriere) : o.car)}
         <div class="pfcols">
@@ -284,7 +285,7 @@
     const nbP = k => LIST[k].filter(possede).length;
     // carte du joueur (aperçu) avec l'objet survolé ou choisi
     const carteJ = (prev = {}) => { const v = Object.assign({}, eq, prev), f = fd(v.fond), tt = (item('titre', v.titre) || {}).nom;
-      return `<div class="czcard ${f.c}" style="${f.st}"><div class="czcin">${cadre(st, 'big', v.avatar, v.cadre)}<div class="pfid">${tt ? `<span class="pftt">${esc(tt)}</span>` : ''}<h2>${esc(sess().nom || 'Joueur invité')}</h2><div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div></div></div></div></div>`; };
+      return `<div class="czcard ${f.c}" style="${f.st}"><div class="czcin">${cadre(st, 'big', v.avatar, v.cadre)}<div class="pfid">${tt ? `<span class="pftt">${esc(tt)}</span>` : ''}<h2 translate="${sess().nom ? 'no' : 'yes'}">${esc(sess().nom || 'Joueur invité')}</h2><div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div></div></div></div></div>`; };
     const detail = it => { if (!it) return ''; const own = possede(it), r = it.r || {}, isEq = it.id === eq[C.onglet];
       let act = '', info = '';
       if (own) act = isEq ? `<button class="btn ghost" disabled>${I.chk} Équipé</button>` : `<button class="btn pri" data-act="eq">Équiper</button>`;
@@ -374,7 +375,7 @@
     let d; try { d = await api('amis' + (vx.length ? '?vx=' + vx.slice(0, 100).join(',') : '')); } catch (e) { view.innerHTML = `<div class="wrap page"><div class="empty">Impossible de charger tes amis. Réessaie dans un instant.</div></div>`; return; }
     const lien = location.origin + '/?parrain=' + encodeURIComponent(d.parrainage.code), R = d.parrainage.regles || { filleul: 250, parrain: 300, eclats: 100, niv: 3 }, val = d.parrainage.valides;
     const carte = (f, actions) => { const st = etat(f.data), fdc = choix('fond', st), F = fd(fdc), tt = (item('titre', choix('titre', st)) || {}).nom;
-      return `<div class="amc" data-nom="${esc(f.nom)}"><div class="amb ${F.c}" style="${F.st}"></div><div class="amin">${cadre(st, 'md')}<div class="amid"><b>${esc(f.nom)}</b>${tt ? `<span class="pftt sm">${esc(tt)}</span>` : ''}<small>Niveau ${st.niv} · ${duree(st.temps)} de jeu</small><small class="vu">Vu ${depuis(f.vu)}</small></div></div>
+      return `<div class="amc" data-nom="${esc(f.nom)}"><div class="amb ${F.c}" style="${F.st}"></div><div class="amin">${cadre(st, 'md')}<div class="amid"><b translate="no">${esc(f.nom)}</b>${tt ? `<span class="pftt sm">${esc(tt)}</span>` : ''}<small>Niveau ${st.niv} · ${duree(st.temps)} de jeu</small><small class="vu">Vu ${depuis(f.vu)}</small></div></div>
         ${f.vx ? `<div class="amvx">${IC2('skull')} ${nb(f.vx.kills)} <i></i>${IC2('trophy')} ${nb(f.vx.pvpWins)} <i></i>${IC2('crown')} ${nb(f.vx.brWins)}</div>` : ''}<div class="amact">${actions}</div></div>`; };
     const vide = (t) => `<p class="czvide">${t}</p>`;
     view.innerHTML = `<div class="am wrap">
@@ -390,7 +391,7 @@
       ${d.recus.length ? `<div class="czsh"><h3>Demandes reçues</h3><span>${d.recus.length}</span></div><div class="amg">${d.recus.map(f => carte(f, `<button class="btn pri sm" data-x="accepter">Accepter</button><button class="btn ghost sm" data-x="refuser">Refuser</button>`)).join('')}</div>` : ''}
       ${d.suggestions.length ? `<div class="czsh"><h3>Tes amis de VOXIDE</h3><span>${d.suggestions.length}</span></div><div class="amg">${d.suggestions.map(f => carte(f, `<button class="btn pri sm" data-x="ajouter">Ajouter</button>`)).join('')}</div>` : ''}
       <div class="czsh"><h3>Mes amis</h3><span>${d.amis.length}</span></div>${d.amis.length ? `<div class="amg">${d.amis.sort((a, b) => b.vu - a.vu).map(f => carte(f, `<button class="btn ghost sm" data-x="voir">Voir sa carrière</button><button class="btn ghost sm ico" data-x="retirer" title="Retirer">${I.x}</button>`)).join('')}</div>` : vide('Ajoute tes amis avec leur nom de joueur, ou envoie-leur ton lien d\'invitation.')}
-      ${d.envoyes.length ? `<div class="czsh"><h3>Demandes envoyées</h3><span>${d.envoyes.length}</span></div><div class="amsent">${d.envoyes.map(f => `<div data-nom="${esc(f.nom)}"><b>${esc(f.nom)}</b><small>En attente</small><button class="btn ghost sm" data-x="annuler">Annuler</button></div>`).join('')}</div>` : ''}
+      ${d.envoyes.length ? `<div class="czsh"><h3>Demandes envoyées</h3><span>${d.envoyes.length}</span></div><div class="amsent">${d.envoyes.map(f => `<div data-nom="${esc(f.nom)}"><b translate="no">${esc(f.nom)}</b><small>En attente</small><button class="btn ghost sm" data-x="annuler">Annuler</button></div>`).join('')}</div>` : ''}
     </div>`;
     const recharger = () => { const y = scrollY; amis(view, o).then(() => scrollTo(0, y)); };
     const act = async (action, nomA, b) => { if (b) b.disabled = true; try { const r = await api('amis', { action, nom: nomA }); o.toast && o.toast(action === 'ajouter' ? (r.etat === 'ok' ? 'Vous êtes maintenant amis' : 'Demande envoyée à ' + nomA) : action === 'accepter' ? 'Vous êtes maintenant amis' : action === 'retirer' ? nomA + ' retiré de tes amis' : 'C\'est fait'); sync({ silencieux: true }); recharger(); } catch (e) { o.toast && o.toast(e.message); if (b) b.disabled = false; } };
