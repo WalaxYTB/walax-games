@@ -77,3 +77,6 @@ Pour ajouter un texte : le mettre en français dans le code, relancer `python3 o
 ## Pub en fin de partie (Google H5 Games Ads)
 `walax-achats.js` : `WalaxAchats.finPartie({pause, reprise})`, appelé par un jeu quand une partie se termine, montre une pub plein écran Google (`adBreak`, type `next`), au plus une toutes les 3 min et jamais dans les 2 premières minutes, puis la carte « Joue sans pub : version PC sur itch.io » (liens dans `SANS_PUB`). Jamais de pub pendant le jeu lui-même (règle Google).
 `PUBS_JEU = false` tant que Google n'a pas accepté le site dans le programme H5 Games Ads (sur demande, après l'approbation AdSense du site). Test : ajouter `?pubtest` à l'adresse (pubs factices de Google).
+
+## Codes cadeaux
+`CADEAUX` dans `src/bank.js` : empreinte SHA-256 du code (majuscules, sans tirets) → `{ jeu, n, max }`. Le code lui-même n'est JAMAIS dans le dépôt. Le joueur ouvre `walaxgames.com/?cadeau=CODE` (connexion demandée si besoin) ; la monnaie va dans `soldes` et arrive au prochain lancement du jeu sur le site. Un compte ne peut utiliser un code qu'une fois, `max` comptes au total.
