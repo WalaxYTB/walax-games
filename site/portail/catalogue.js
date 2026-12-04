@@ -162,7 +162,13 @@
     ['disco', 'Disco', 'afro', 'lunettes', 'sourire', 5, '#ff3dce', '#ffcf3a', '#b45cff', '#1b1b1f', '#fff', '#2a0a2a'],
     ['detective', 'Détective', 'cowboy', 'cache', 'moustache', 0, '#5a4a3a', '#2a2018', '#5a4a3a', '#3a2412', '#fff', '#1a140e'],
     ['moine', 'Moine', 'capuche', 'endormi', 'barbe', 2, '#8a5a2a', '#5a3a1a', '#8a5a2a', '#d8d8e0', '#fff', '#2a1a0a'],
+    // exclusifs du parrainage (pas de variantes)
+    ['recruteur', 'Recruteur', 'casquette', 'clin', 'sourire', 1, '#ffcf3a', '#d49a10', '#2a5a9a', '#3a2412', '#fff', '#3a2a08'],
+    ['ambassadeur', 'Ambassadeur', 'hautforme', 'lunettes', 'sourire', 3, '#ffcf3a', '#ff3d6e', '#7a2bd9', '#1b1b1f', '#fff', '#2a0a3a'],
+    ['legende_rec', 'Légende du recrutement', 'couronne', 'brillants', 'sourire', 0, '#ffcf3a', '#38e6ff', '#ff3d6e', '#ffd27a', '#ffcf3a', '#3a0a1a'],
+    ['invite', 'Invité VIP', 'bob', 'clin', 'sourire', 4, '#38e6ff', '#ffffff', '#ff3d6e', '#5a3a1a', '#fff', '#0a2a3a'],
   ];
+  const EXCLUSIFS = { recruteur: [3, { parrain: 1 }], ambassadeur: [4, { parrain: 5 }], legende_rec: [5, { parrain: 25 }], invite: [2, { filleul: 1 }] };
   for (const [id, nom, co, ye, bo, pe, hh, HH, cc, bb, gg, fond] of PERSOS) {
     const rows = FACE.slice();
     const put = o => { for (const y in o) { const src = o[y]; rows[y] = rows[y].split('').map((ch, x) => src[x] === '.' ? ch : src[x]).join(''); } };
@@ -225,6 +231,7 @@
     zombie: [2, { succes: 'v_k1000' }], tireur: [2, { succes: 'v_h1000' }], crane: [4, { succes: 'v_r50' }], chevalier: [3, { succes: 'v_pw50' }], masque: [4, { succes: 'v_br10' }], cristal: [3, { succes: 'w_achat' }] };
   const avatars = [];
   for (const b of Object.keys(AV)) {
+    if (EXCLUSIFS[b]) { avatars.push({ id: b, nom: AV[b].nom, rar: EXCLUSIFS[b][0], r: EXCLUSIFS[b][1], exclu: 1 }); continue; }
     const regle = REGLES[b], base = regle ? regle[0] : RAR_BASE[b] != null ? RAR_BASE[b] : (hash(b) % 3);
     avatars.push({ id: b, nom: AV[b].nom, rar: base, r: regle ? regle[1] : source(b, base) });
     for (const v of VAR) {
@@ -247,6 +254,7 @@
   for (const [tid, tnom, c1, c2] of TEINTES) for (const [sid, snom, rar] of STYLES_C) { const id = 'g-' + tid + '-' + sid; cadres.push({ id, nom: tnom + ' ' + snom, rar, r: source(id, rar), f: [c1, c2], s: sid }); }
   for (const [id, nom, a, b] of [['prisme', 'Prisme', '#ff3d6e', '#38e6ff'], ['plasma', 'Plasma', '#b45cff', '#ff3dce'], ['solaire', 'Éruption solaire', '#ffe04a', '#ff3b1f'], ['abysse', 'Abysse', '#38e6ff', '#1a1aff'], ['nebuleuse', 'Nébuleuse', '#ff5ce0', '#5a3cff'], ['aurore', 'Aurore boréale', '#3eff9a', '#7c5cff']])
     cadres.push({ id: 'p-' + id, nom, rar: 5, r: { premium: 120 }, f: [a, b], s: 'holo' });
+  cadres.push({ id: 'x-parrain', nom: 'Parrain doré', rar: 4, r: { parrain: 3 }, f: ['#ffe089', '#ff8a1f'], s: 'tourne', exclu: 1 }, { id: 'x-filleul', nom: 'Bienvenue', rar: 2, r: { filleul: 1 }, f: ['#38e6ff', '#ff3d6e'], s: 'lueur', exclu: 1 });
 
   // ---------- BANNIÈRES ----------
   const STYLES_B = [['degrade', 'dégradé', 0], ['halo', 'halo', 1], ['rayures', 'rayures', 1], ['grille', 'grille', 2], ['etoiles', 'étoilé', 3]];
@@ -260,6 +268,7 @@
   for (const [tid, tnom, c1, c2] of TEINTES) for (const [sid, snom, rar] of STYLES_B) { const id = 'b-' + tid + '-' + sid; fonds.push({ id, nom: tnom + ' ' + snom, rar, r: source(id, rar), f: [c1, c2], s: sid }); }
   for (const [id, nom, a, b] of [['prisme', 'Prisme vivant', '#ff3d6e', '#38e6ff'], ['nebuleuse', 'Nébuleuse vivante', '#ff5ce0', '#5a3cff'], ['magma', 'Magma', '#ffb020', '#ff1f3a'], ['vortex', 'Vortex', '#38e6ff', '#7c5cff']])
     fonds.push({ id: 'p-' + id, nom, rar: 5, r: { premium: 150 }, f: [a, b], s: 'vivant' });
+  fonds.push({ id: 'x-parrain', nom: 'Ambassade', rar: 4, r: { parrain: 10 }, f: ['#ffcf3a', '#ff3d6e'], s: 'vivant', exclu: 1 });
 
   // ---------- TITRES ----------
   const TT = [
@@ -274,6 +283,8 @@
   const titres = [{ id: 'nouveau', nom: 'Nouveau joueur', rar: 0 }, { id: 'n5', nom: 'Apprenti', rar: 0, r: { niv: 5 } }, { id: 'n10', nom: 'Confirmé', rar: 1, r: { niv: 10 } }, { id: 'n20', nom: 'Vétéran', rar: 2, r: { niv: 20 } },
     { id: 'n30', nom: 'Élite', rar: 3, r: { niv: 30 } }, { id: 'n50', nom: 'Maître', rar: 4, r: { niv: 50 } }, { id: 'n75', nom: 'Légende', rar: 4, r: { niv: 75 } }]
     .concat(SUCCES.map(s => ({ id: 's:' + s.id, nom: s.nom, rar: Math.min(4, s.t), r: { succes: s.id } })));
+  titres.push({ id: 'x-recruteur', nom: 'Recruteur', rar: 2, r: { parrain: 1 }, exclu: 1 }, { id: 'x-ambassadeur', nom: 'Ambassadeur', rar: 3, r: { parrain: 5 }, exclu: 1 },
+    { id: 'x-legende-rec', nom: 'Légende du recrutement', rar: 5, r: { parrain: 25 }, exclu: 1 }, { id: 'x-invite', nom: 'Invité VIP', rar: 1, r: { filleul: 1 }, exclu: 1 });
   TT.forEach((L, rar) => L.forEach((nom, i) => { const id = 't:' + slug(nom); titres.push({ id, nom, rar, r: rar === 0 && i < 6 ? undefined : rar === 5 ? { premium: 80 } : source(id, rar) }); }));
 
   // ---------- THÈMES ----------
@@ -296,6 +307,7 @@
     { id: 'bonbon', nom: 'Bonbon', rar: 2, c: ['#7ff3ff', '#ff6fd0', '#ffd84a', '#b45cff'], r: { prix: 500 }, desc: 'Sucré et pétillant.' },
     { id: 'acier', nom: 'Acier', rar: 1, c: ['#e8edf5', '#9aa8bf', '#c9d3e3', '#5a6a85'], bg: ['#06080c', '#0c1016', '#121820', '#19202b'], r: { niv: 18 }, desc: 'Gris métallique sobre.' },
     { id: 'cosmos', nom: 'Cosmos', rar: 3, c: ['#ff9af2', '#8a6aff', '#5ad0ff', '#3a3aff'], bg: ['#04030c', '#0a0818', '#110e24', '#181430'], r: { succes: 'v_br10' }, desc: 'Au-delà des étoiles.' },
+    { id: 'ambassade', nom: 'Ambassade', rar: 4, c: ['#ffe089', '#ffb020', '#ff8a1f', '#ff3d6e'], bg: ['#0c0704', '#170e08', '#21150c', '#2b1c10'], r: { parrain: 10 }, desc: 'Réservé aux grands parrains.', exclu: 1 },
     { id: 'holo', nom: 'Holographique', rar: 5, c: ['#7ff3ff', '#ff6fd0', '#b45cff', '#3eff9a'], bg: ['#05040c', '#0b0918', '#120f24', '#1a1530'], r: { premium: 200 }, desc: 'Reflets arc-en-ciel.' },
     { id: 'obsidienne', nom: 'Obsidienne', rar: 5, c: ['#ffffff', '#c0c8d8', '#8a94a8', '#ffcf3a'], bg: ['#000000', '#07070a', '#0e0e13', '#16161d'], r: { premium: 200 }, desc: 'Noir absolu et or.' },
   ];

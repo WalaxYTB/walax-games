@@ -12,6 +12,7 @@
   const sess = () => rd(KEY, {}) || {};
   const vide = () => ({ cosm: {}, mes: {}, abs: {}, succes: {}, boutique: {} });
   const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; };
+  const PARR = { filleul: 250, parrain: 300 };
 
   const CAT = window.WalaxCatalogue, SUCCES = CAT.SUCCES, SX = CAT.SX, TIER = CAT.TIER, RAR = CAT.RAR;
   // ---------- avatars : pixel art dessiné dans un petit canvas, gardé en image (rapide même pour des centaines) ----------
@@ -61,13 +62,13 @@
     document.documentElement.dataset.theme = t.id;
   }
   // jetons Walax : 1 par minute de jeu + 25 par succès, moins les achats (même calcul que le serveur)
-  const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
+  const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb + (st.data.bonus || 0) + PARR.parrain * (st.data.parr || 0) - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
   const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc83a" stroke="#a8700f" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff2b8" stroke-width="1.2" opacity=".8"/><path d="M7.5 9l1.6 6 2-4.5 1.8 4.5L14.6 9" fill="none" stroke="#8a5a08" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(.9 0)"/></svg>';
   const DEF = { avatar: 'recrue', cadre: 'aucun', fond: 'nuit', titre: 'nouveau', theme: 'walax' };
   const item = (k, id) => CAT.get(k, id);
   const achete = (it, st) => !!(st.data.boutique[it.k + ':' + it.id] || (it.k === 'theme' && st.data.boutique[it.id]));
-  const debloque = (it, st) => !it.r || achete(it, st) || (it.r.niv ? st.niv >= it.r.niv : it.r.succes ? !!st.data.succes[it.r.succes] : false);
-  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? nb(it.r.prix) + ' jetons' : it.r.premium ? 'Premium' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
+  const debloque = (it, st) => !it.r || achete(it, st) || (it.r.niv ? st.niv >= it.r.niv : it.r.succes ? !!st.data.succes[it.r.succes] : it.r.parrain ? (st.data.parr || 0) >= it.r.parrain : it.r.filleul ? !!st.data.filleul : false);
+  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? nb(it.r.prix) + ' jetons' : it.r.premium ? 'Premium' : it.r.parrain ? `Parraine ${it.r.parrain} ami${it.r.parrain > 1 ? 's' : ''}` : it.r.filleul ? 'Inscription avec un lien d\'invitation' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
   const choix = (k, st) => { const it = item(k, st.data.cosm[k]); return it && debloque(it, st) ? it.id : DEF[k]; };
 
   // ---------- niveau ----------
@@ -118,10 +119,12 @@
       const pre = etat(Object.assign({}, base, { mes: Object.assign({}, base.mes), abs: Object.assign({}, base.abs, abs) }));
       const neuf = nouveaux(pre, contexte(pre, P.extra)).concat(succesLoc);
       const cosm = Object.keys(base.cosm).length ? opts.cosm : Object.assign({}, loc.cosm, opts.cosm || {});
-      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined, acheter: opts.acheter }); }
+      let vxcode; try { const sv = JSON.parse(localStorage.getItem('bastionz_save_v1') || 'null'); vxcode = sv && sv.social && sv.social.code; } catch (e) { }
+      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined, acheter: opts.acheter, vxcode }); }
       catch (e) { if (opts.acheter && e.status !== 401) { P.pret = true; throw e; } if (e.status === 401) { try { localStorage.removeItem(KEY); } catch (_) { } window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: null })); } P.pret = true; notifier(); return P.st; }
       try { localStorage.removeItem(ATT); localStorage.removeItem(SATT); localStorage.removeItem(LOC); } catch (e) { }
-      P.extra = { achats: d.achats, cree: d.cree }; data = norm(d.data);
+      P.extra = { achats: d.achats, cree: d.cree, demandes: d.demandes || 0, carriere: d.carriere }; data = norm(d.data);
+      wr('walax-amis-vx', d.amisVx || []);
       // un succès débloqué par cette réponse (ex. achat) : on le renvoie la prochaine fois, il s'affiche déjà
       const st2 = etat(data); for (const id of nouveaux(st2, contexte(st2, P.extra))) data.succes[id] = Date.now();
       wr(CACHE, { nom: s.nom, data, extra: P.extra });
@@ -185,7 +188,8 @@
       st = await sync(); nom = sess().nom; cree = P.extra.cree; ctx = contexte(st, P.extra);
     } else {
       view.innerHTML = `<div class="pf pfload"><div class="pfh fd-nuit"></div></div>`;
-      try { const d = await api('joueur?nom=' + encodeURIComponent(o.nom)); st = etat(d.data); nom = d.nom; cree = d.cree; }
+      let rel = '', car = null, vu = 0;
+      try { const d = await api('joueur?nom=' + encodeURIComponent(o.nom)); st = etat(d.data); nom = d.nom; cree = d.cree; rel = d.relation; car = d.carriere; vu = d.vu; o.rel = rel; o.car = car; o.vu = vu; }
       catch (e) { view.innerHTML = `<div class="wrap page"><div class="empty">${e.status === 404 ? 'Ce joueur n\'existe pas.' : 'Impossible de charger ce profil.'}</div></div>`; return; }
     }
     document.title = (nom || 'Mon profil') + ' — Profil | Walax Games';
@@ -207,7 +211,7 @@
         ${cadre(st, 'big')}
         <div class="pfid">${titre ? `<span class="pftt">${esc(titre)}</span>` : ''}<h1>${esc(nom || 'Joueur invité')}</h1>
           <div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div><small>${st.niv >= 100 ? 'Niveau maximum' : `${nb(st.xp - st.bas)} / ${nb(st.haut - st.bas)} XP pour le niveau ${st.niv + 1}`}</small>${moi ? `<button class="pfcoin" data-pf="themes" title="Dépense tes jetons dans la boutique de thèmes">${COIN}<b>${nb(jetons(st))}</b> jetons</button>` : ''}</div></div>
-        <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Ouvrir le casier</button>` : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
+        <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Ouvrir le casier</button><button class="btn ghost" data-pf="amis">${I.users} Amis</button>` : sess().jeton ? (o.rel === 'ami' ? `<span class="pfrel">${I.chk} Ami</span>` : o.rel === 'envoyee' ? `<span class="pfrel att">Demande envoyée</span>` : o.rel === 'recue' ? `<button class="btn pri" data-pf="accepter">${I.users} Accepter sa demande</button>` : `<button class="btn pri" data-pf="ajouter">${I.users} Ajouter en ami</button>`) : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
       </div></section>
       <div class="wrap pfbody">
         ${invite ? `<div class="pfinv">${I.save}<div><b>Ta progression reste sur cet ordinateur</b><span>Crée un compte gratuit pour garder ton niveau, tes succès et ton avatar partout, et montrer ton profil à tes amis.</span></div><button class="btn pri" data-pf="compte">Créer mon compte</button></div>` : ''}
@@ -215,8 +219,9 @@
           <div><span>${I.clock}</span><b>${duree(st.temps)}</b><small>Temps de jeu</small></div>
           <div><span>${I.trophy}</span><b>${st.nb} <em>/ ${SUCCES.length}</em></b><small>Succès</small></div>
           <div><span>${I.xp}</span><b>${nb(st.xp)}</b><small>XP totale</small></div>
-          <div><span>${I.cal}</span><b>${cree ? new Date(cree).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' }) : moi && !sess().jeton ? 'Invité' : '—'}</b><small>Membre depuis</small></div>
+          <div><span>${I.cal}</span><b>${cree ? new Date(cree).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' }) : moi && !sess().jeton ? 'Invité' : '—'}</b><small>${!moi && o.vu ? 'Membre depuis · vu ' + depuis(o.vu) : 'Membre depuis'}</small></div>
         </div>
+        ${blocCarriere(moi ? plusAvancee(carriereLocale(), P.extra.carriere) : o.car)}
         <div class="pfcols">
           <section class="pfbox"><h2>Jeux</h2><div class="pfjeux">${jeux.map(g => { const L = parJeu(g.id), f = L.filter(fait).length; return `<a class="pfj" href="?jeu=${g.id}" data-jeu="${g.id}"><img src="${esc(g.image)}" alt=""><div><b>${esc(g.titre)}</b><small>${st.tj[g.id] ? duree(st.tj[g.id]) + ' de jeu' : g.statut === 'bientot' ? 'Bientôt' : 'Pas encore joué'}</small>${L.length ? `<div class="scp"><i style="width:${pct(f, L.length)}%"></i></div><span>${f} / ${L.length} succès</span>` : ''}</div></a>`; }).join('') || '<p class="pfvide">Aucun jeu pour l\'instant.</p>'}</div></section>
           ${moi ? `<section class="pfbox"><h2>Prochaines récompenses</h2><div class="pfnext">${suivants.slice(0, 4).map(([k, it]) => `<div>${apercu(k, it)}<div><b>${esc(it.nom)}</b><small>${KN[k]}</small></div><span class="nvp">Niv. ${it.r.niv}</span></div>`).join('') || '<p class="pfvide">Tu as tout débloqué. Respect.</p>'}</div>
@@ -227,7 +232,8 @@
       </div></div>`;
     view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { o.filtre = b.dataset.f; const y = scrollY; page(view, o).then(() => scrollTo(0, y)); });
     view.querySelectorAll('[data-jeu]').forEach(a => a.onclick = e => { e.preventDefault(); o.go && o.go({ jeu: a.dataset.jeu }); });
-    const act = { themes: () => o.go && o.go({ boutique: 'themes' }), perso: () => o.go && o.go({ casier: 1 }), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
+    const ami = async a => { try { await api('amis', { action: a, nom }); o.toast && o.toast(a === 'ajouter' ? 'Demande envoyée' : 'Vous êtes maintenant amis'); page(view, o); } catch (e) { o.toast && o.toast(e.message); } };
+    const act = { amis: () => o.go && o.go({ amis: 1 }), ajouter: () => ami('ajouter'), accepter: () => ami('accepter'), themes: () => o.go && o.go({ boutique: 'themes' }), perso: () => o.go && o.go({ casier: 1 }), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
       partage: async () => { const u = location.origin + '/?joueur=' + encodeURIComponent(nom); try { if (navigator.share) await navigator.share({ title: nom + ' sur Walax Games', url: u }); else { await navigator.clipboard.writeText(u); o.toast && o.toast('Lien du profil copié'); } } catch (e) { } } };
     view.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => act[b.dataset.pf]());
   }
@@ -253,7 +259,7 @@
     ['titre', 'Titres', '<svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M9.5 17h5"/></svg>'],
     ['theme', 'Thèmes', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.4"/><circle cx="12" cy="7.8" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/><path d="M12 20.5c-1.5 0-2-1.2-1.3-2.3.8-1.2.2-2.7-1.3-2.7H8"/></svg>'],
   ];
-  const ORDRE_SRC = it => !it.r ? 0 : it.r.niv ? 1 : it.r.prix ? 2 : it.r.succes ? 3 : 4;
+  const ORDRE_SRC = it => !it.r ? 0 : it.r.niv ? 1 : it.r.prix ? 2 : it.r.succes ? 3 : it.r.parrain || it.r.filleul ? 3.5 : 4;
   const sansAccent = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function casier(view, o) {
     const C = o.etatCasier = o.etatCasier || { onglet: o.onglet || 'avatar', vue: 'tout', rar: new Set(), q: '', sel: null };
@@ -329,6 +335,67 @@
     // quitter le casier annule l'essai d'un thème
     const obs = new MutationObserver(() => { if (!document.body.contains(det)) { obs.disconnect(); if (P.essai) { P.essai = null; appliquer(choix('theme', P.st)); } } }); obs.observe(document.body, { childList: true, subtree: true });
   }
+
+  // ---------- carrière VOXIDE (profil) ----------
+  const depuis = t => { if (!t) return 'jamais vu'; const s = (Date.now() - t) / 1000; if (s < 300) return 'à l\'instant'; if (s < 3600) return 'il y a ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'il y a ' + Math.round(s / 3600) + ' h'; const j = Math.round(s / 86400); return j < 30 ? 'il y a ' + j + ' j' : 'il y a longtemps'; };
+  function carriereLocale() { let s = null; try { s = JSON.parse(localStorage.getItem('bastionz_save_v1') || 'null'); } catch (e) { } if (!s || !s.stats) return null; const st = s.stats, pm = s.prog && s.prog.m || {};
+    return { kills: st.kills | 0, heads: st.heads | 0, bestRound: st.bestRound | 0, bosses: st.bosses | 0, pvpKills: st.pvpKills | 0, pvpDeaths: st.pvpDeaths | 0, pvpWins: st.pvpWins | 0, pvpGames: st.pvpGames | 0, pvpBestStreak: st.pvpBestStreak | 0,
+      rankedWins: st.rankedWins | 0, brWins: st.brWins | 0, brGames: st.brGames | 0, brKills: st.brKills | 0, niveau: pm.level | 0, prestige: pm.prestige | 0, temps: (st.zTime | 0) + (st.pvpTime | 0) + (st.brTime | 0) }; }
+  // garde la plus avancée des deux (sauvegarde de ce navigateur ou sauvegarde en ligne)
+  const plusAvancee = (a, b) => !a ? b : !b ? a : (a.kills + a.pvpKills + a.brKills >= b.kills + b.pvpKills + b.brKills ? a : b);
+  function blocCarriere(c) {
+    if (!c) return '';
+    const kd = c.pvpDeaths ? (c.pvpKills / c.pvpDeaths).toFixed(2) : c.pvpKills ? c.pvpKills.toFixed(0) : '—';
+    const t = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+    return `<section class="pfbox pfcar"><div class="pfcarh"><img src="img/voxide.jpg" alt=""><div><h2>Carrière VOXIDE</h2><small>${c.prestige ? 'Prestige ' + c.prestige + ' · ' : ''}Niveau multijoueur ${c.niveau || 1} · ${duree(c.temps)} de jeu</small></div></div>
+      <div class="pfcarg"><div class="pfcars"><h4>${IC2('skull')} Zombies</h4><div class="pfct">${t(nb(c.kills), 'Éliminations')}${t(nb(c.heads), 'Tirs à la tête')}${t(c.bestRound || '—', 'Meilleure manche')}${t(nb(c.bosses), 'Boss vaincus')}</div></div>
+      <div class="pfcars"><h4>${IC2('target')} Multijoueur</h4><div class="pfct">${t(nb(c.pvpKills), 'Éliminations')}${t(`${nb(c.pvpWins)}<em>/${nb(c.pvpGames)}</em>`, 'Victoires')}${t(kd, 'Ratio K/D')}${t(c.pvpBestStreak, 'Meilleure série')}</div></div>
+      <div class="pfcars"><h4>${IC2('crown')} Battle Royale</h4><div class="pfct">${t(`${nb(c.brWins)}<em>/${nb(c.brGames)}</em>`, 'Top 1')}${t(nb(c.brKills), 'Éliminations')}${t(nb(c.rankedWins), 'Classées gagnées')}${t(c.brGames ? Math.round(c.brWins / c.brGames * 100) + ' %' : '—', 'Taux de victoire')}</div></div></div></section>`;
+  }
+  const IC2 = k => `<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
+
+  // ---------- AMIS et PARRAINAGE ----------
+  const PALIERS = [1, 3, 5, 10, 25];
+  function recompensesPalier(n) { const L = []; for (const k in LIST) for (const it of LIST[k]) if (it.r && it.r.parrain === n) L.push(it); return L; }
+  async function amis(view, o) {
+    document.title = 'Amis | Walax Games';
+    if (!sess().jeton) {
+      view.innerHTML = `<div class="am wrap"><div class="amhead"><span class="eyebrow">Communauté</span><h1>Amis</h1></div><div class="pfinv">${I.users}<div><b>Crée un compte pour ajouter des amis</b><span>Tes amis du site sont aussi tes amis dans VOXIDE, et tu gagnes des récompenses exclusives en invitant des joueurs.</span></div><button class="btn pri" data-a="compte">Créer mon compte</button></div></div>`;
+      view.querySelector('[data-a=compte]').onclick = () => o.compte && o.compte('inscription'); return;
+    }
+    view.innerHTML = `<div class="am wrap"><div class="amhead"><span class="eyebrow">Communauté</span><h1>Amis</h1></div><p class="shload">Chargement…</p></div>`;
+    let vx = []; try { const s = JSON.parse(localStorage.getItem('bastionz_save_v1') || 'null'); vx = Object.keys(s && s.social && s.social.friends || {}); } catch (e) { }
+    let d; try { d = await api('amis' + (vx.length ? '?vx=' + vx.slice(0, 100).join(',') : '')); } catch (e) { view.innerHTML = `<div class="wrap page"><div class="empty">Impossible de charger tes amis. Réessaie dans un instant.</div></div>`; return; }
+    const lien = location.origin + '/?parrain=' + encodeURIComponent(d.parrainage.code), R = d.parrainage.regles || { filleul: 250, parrain: 300, eclats: 100, niv: 3 }, val = d.parrainage.valides;
+    const carte = (f, actions) => { const st = etat(f.data), fdc = choix('fond', st), F = fd(fdc), tt = (item('titre', choix('titre', st)) || {}).nom;
+      return `<div class="amc" data-nom="${esc(f.nom)}"><div class="amb ${F.c}" style="${F.st}"></div><div class="amin">${cadre(st, 'md')}<div class="amid"><b>${esc(f.nom)}</b>${tt ? `<span class="pftt sm">${esc(tt)}</span>` : ''}<small>Niveau ${st.niv} · ${duree(st.temps)} de jeu</small><small class="vu">Vu ${depuis(f.vu)}</small></div></div>
+        ${f.vx ? `<div class="amvx">${IC2('skull')} ${nb(f.vx.kills)} <i></i>${IC2('trophy')} ${nb(f.vx.pvpWins)} <i></i>${IC2('crown')} ${nb(f.vx.brWins)}</div>` : ''}<div class="amact">${actions}</div></div>`; };
+    const vide = (t) => `<p class="czvide">${t}</p>`;
+    view.innerHTML = `<div class="am wrap">
+      <div class="amhead"><div><span class="eyebrow">Communauté</span><h1>Amis <em>${d.amis.length}</em></h1><p>Tes amis du site sont aussi tes amis dans VOXIDE : ils sont ajoutés tout seuls au prochain lancement du jeu.</p></div>
+        <form class="amadd" id="am-add"><label>${I.users}<input id="am-nom" placeholder="Nom de joueur" maxlength="20" autocomplete="off"></label><button class="btn pri">Ajouter</button></form></div>
+      <section class="amparr">
+        <div class="amp1"><span class="eyebrow">Parrainage</span><h2>Invite tes amis, gagnez tous les deux</h2>
+          <p>Ton ami reçoit <b>${nb(R.filleul)} jetons</b> et un avatar exclusif dès son inscription. Quand il atteint le niveau ${R.niv} (environ 1 h de jeu), vous recevez chacun <b>${nb(R.eclats)} éclats VOXIDE</b>, et toi <b>${nb(R.parrain)} jetons</b>.</p>
+          <div class="amlink"><input readonly value="${esc(lien)}" id="am-lien"><button class="btn pri" id="am-copy">${I.copy} Copier</button></div>
+          <small class="amnote">${d.parrainage.filleuls.length ? `${d.parrainage.filleuls.length} invité${d.parrainage.filleuls.length > 1 ? 's' : ''} · ${val} validé${val > 1 ? 's' : ''} : ` + d.parrainage.filleuls.slice(0, 12).map(f => `<span class="${f.valide ? 'ok' : ''}">${esc(f.nom)}</span>`).join(', ') : 'Personne n\'a encore utilisé ton lien.'}</small></div>
+        <div class="ampal">${PALIERS.map(n => { const ok = val >= n, rw = recompensesPalier(n); return `<div class="ampl ${ok ? 'ok' : ''}"><span class="amn">${n}</span><div class="amrw">${rw.slice(0, 3).map(it => `<span title="${esc(it.nom)}">${visuel(it.k, it, P.st, 'sm2')}</span>`).join('')}</div><small>${n} ami${n > 1 ? 's' : ''}</small>${ok ? `<i>${I.chk}</i>` : ''}</div>`; }).join('')}</div>
+      </section>
+      ${d.recus.length ? `<div class="czsh"><h3>Demandes reçues</h3><span>${d.recus.length}</span></div><div class="amg">${d.recus.map(f => carte(f, `<button class="btn pri sm" data-x="accepter">Accepter</button><button class="btn ghost sm" data-x="refuser">Refuser</button>`)).join('')}</div>` : ''}
+      ${d.suggestions.length ? `<div class="czsh"><h3>Tes amis de VOXIDE</h3><span>${d.suggestions.length}</span></div><div class="amg">${d.suggestions.map(f => carte(f, `<button class="btn pri sm" data-x="ajouter">Ajouter</button>`)).join('')}</div>` : ''}
+      <div class="czsh"><h3>Mes amis</h3><span>${d.amis.length}</span></div>${d.amis.length ? `<div class="amg">${d.amis.sort((a, b) => b.vu - a.vu).map(f => carte(f, `<button class="btn ghost sm" data-x="voir">Voir sa carrière</button><button class="btn ghost sm ico" data-x="retirer" title="Retirer">${I.x}</button>`)).join('')}</div>` : vide('Ajoute tes amis avec leur nom de joueur, ou envoie-leur ton lien d\'invitation.')}
+      ${d.envoyes.length ? `<div class="czsh"><h3>Demandes envoyées</h3><span>${d.envoyes.length}</span></div><div class="amsent">${d.envoyes.map(f => `<div data-nom="${esc(f.nom)}"><b>${esc(f.nom)}</b><small>En attente</small><button class="btn ghost sm" data-x="annuler">Annuler</button></div>`).join('')}</div>` : ''}
+    </div>`;
+    const recharger = () => { const y = scrollY; amis(view, o).then(() => scrollTo(0, y)); };
+    const act = async (action, nomA, b) => { if (b) b.disabled = true; try { const r = await api('amis', { action, nom: nomA }); o.toast && o.toast(action === 'ajouter' ? (r.etat === 'ok' ? 'Vous êtes maintenant amis' : 'Demande envoyée à ' + nomA) : action === 'accepter' ? 'Vous êtes maintenant amis' : action === 'retirer' ? nomA + ' retiré de tes amis' : 'C\'est fait'); sync({ silencieux: true }); recharger(); } catch (e) { o.toast && o.toast(e.message); if (b) b.disabled = false; } };
+    view.querySelector('#am-add').onsubmit = e => { e.preventDefault(); const n = view.querySelector('#am-nom').value.trim(); if (n) act('ajouter', n, e.submitter); };
+    view.querySelector('#am-copy').onclick = async () => { try { await navigator.clipboard.writeText(lien); } catch (e) { const i = view.querySelector('#am-lien'); i.select(); document.execCommand && document.execCommand('copy'); } o.toast && o.toast('Lien d\'invitation copié'); };
+    view.querySelectorAll('[data-x]').forEach(b => b.onclick = e => { e.stopPropagation(); const n = b.closest('[data-nom]').dataset.nom, x = b.dataset.x;
+      if (x === 'voir') return o.go && o.go({ joueur: n });
+      if (x === 'retirer' && !b.dataset.ok) { b.dataset.ok = 1; b.classList.add('warn'); b.innerHTML = 'Confirmer'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.classList.remove('warn'); b.innerHTML = I.x; } }, 3000); return; }
+      act(x, n, b); });
+    view.querySelectorAll('.amg .amc').forEach(c => c.onclick = () => o.go && o.go({ joueur: c.dataset.nom }));
+  }
   // page « Thèmes du site » de la boutique : gagnés (niveau, succès) ou achetés avec les jetons gagnés en jouant
   function boutiqueThemes(el, o) {
     const st = P.st, actuel = choix('theme', st), solde = jetons(st), connecte = !!sess().jeton;
@@ -358,6 +425,8 @@
   }
 
   const I = {
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg>',
+    copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
     trophy2: '<svg viewBox="0 0 24 24">' + IC.trophy + '</svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -375,5 +444,5 @@
     bolt: '<svg viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg>',
   };
 
-  window.WalaxProfil = { sync, page, mini, boutiqueThemes, casier, jetons: () => jetons(P.st), COIN, appliquer, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), SUCCES };
+  window.WalaxProfil = { sync, page, mini, boutiqueThemes, casier, amis, extra: () => P.extra, jetons: () => jetons(P.st), COIN, appliquer, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), SUCCES };
 })();

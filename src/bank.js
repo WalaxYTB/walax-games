@@ -1,6 +1,22 @@
 // VALHOOK — Banque : comptes joueurs, packs de runes payés avec Stripe, sauvegarde du profil.
 import '../site/portail/catalogue.js';   // catalogue partagé avec le site (prix des objets, liste des succès)
 const CAT = globalThis.WalaxCatalogue, SUCCES_IDS = new Set(CAT.SUCCES_IDS);
+// parrainage : jetons offerts au filleul, jetons au parrain par filleul validé, éclats VOXIDE pour les deux, niveau à atteindre par le filleul
+const PARR = { filleul: 250, parrain: 300, eclats: 100, niv: 3 };
+// même calcul que profil.js (niveau = floor(sqrt(XP / 50)) + 1)
+function etatSrv(d) {
+  const tj = {}; let temps = 0; for (const j of new Set([...Object.keys(d.mes || {}), ...Object.keys(d.abs || {})])) { tj[j] = Math.max((d.mes || {})[j] || 0, (d.abs || {})[j] || 0); temps += tj[j]; }
+  let xs = 0, nb = 0; for (const id in d.succes || {}) if (CAT.SX[id]) { xs += CAT.TIER[CAT.SX[id].t][2]; nb++; }
+  const xp = Math.floor(temps / 60) + xs; return { tj, temps, xp, nb, niv: Math.min(100, Math.floor(Math.sqrt(xp / 50)) + 1) };
+}
+function jetonsSrv(d) { const e = etatSrv(d); return Math.floor(e.temps / 60) + 25 * e.nb + (d.bonus || 0) + PARR.parrain * (d.parr || 0) - Object.values(d.boutique || {}).reduce((a, v) => a + (Number(v) || 0), 0); }
+function vxDe(s) { const st = s && s.stats || {}, pm = s && s.prog && s.prog.m || {};
+  return { ok: !!s, kills: st.kills | 0, heads: st.heads | 0, bestRound: st.bestRound | 0, bosses: st.bosses | 0, secrets: st.secrets | 0, pvpKills: st.pvpKills | 0, pvpWins: st.pvpWins | 0, pvpBestStreak: st.pvpBestStreak | 0, rankedWins: st.rankedWins | 0, brWins: st.brWins | 0,
+    niv: (pm.prestige | 0) > 0 || (pm.legend | 0) > 0 ? 99 : pm.level | 0, temps: (st.zTime | 0) + (st.pvpTime | 0) + (st.brTime | 0) }; }
+// carrière VOXIDE affichée sur le profil (stats de la sauvegarde en ligne)
+function carriere(s) { if (!s || !s.stats) return null; const st = s.stats, pm = s.prog && s.prog.m || {};
+  return { kills: st.kills | 0, heads: st.heads | 0, bestRound: st.bestRound | 0, bosses: st.bosses | 0, pvpKills: st.pvpKills | 0, pvpDeaths: st.pvpDeaths | 0, pvpWins: st.pvpWins | 0, pvpGames: st.pvpGames | 0, pvpBestStreak: st.pvpBestStreak | 0,
+    rankedWins: st.rankedWins | 0, brWins: st.brWins | 0, brGames: st.brGames | 0, brKills: st.brKills | 0, niveau: pm.level | 0, prestige: pm.prestige | 0, temps: (st.zTime | 0) + (st.pvpTime | 0) + (st.brTime | 0) }; }
 // Une seule instance (base SQLite intégrée au Durable Object, gratuite).
 // Secrets à configurer (jamais dans le code) :
 //   npx wrangler secret put STRIPE_SECRET            -> clé secrète Stripe (sk_test_... ou sk_live_...)
@@ -75,11 +91,48 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
       CREATE TABLE IF NOT EXISTS itch_achats (cle TEXT PRIMARY KEY, jeu TEXT, pack TEXT, qte INTEGER, maj INTEGER);
       CREATE TABLE IF NOT EXISTS sauvegardes_jeu (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));
-      CREATE TABLE IF NOT EXISTS profils (nom TEXT PRIMARY KEY, data TEXT, maj INTEGER);`);
+      CREATE TABLE IF NOT EXISTS profils (nom TEXT PRIMARY KEY, data TEXT, maj INTEGER);
+      CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
+      CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
+      CREATE TABLE IF NOT EXISTS parrainages (filleul TEXT PRIMARY KEY, parrain TEXT, quand INTEGER, valide INTEGER DEFAULT 0);`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
   }
   one(q, ...a) { const r = this.sql.exec(q, ...a).toArray(); return r[0] || null; }
+  all(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
+
+  // ===== PROFIL, AMIS, PARRAINAGE =====
+  profilData(nom) { const r = this.one('SELECT data FROM profils WHERE nom = ?', nom); const d = r ? JSON.parse(r.data) : {}; for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; }
+  sauverProfil(nom, d) { const now = Date.now(); this.sql.exec('INSERT INTO profils VALUES (?, ?, ?) ON CONFLICT(nom) DO UPDATE SET data = excluded.data, maj = excluded.maj', nom, JSON.stringify(d), now); }
+  // sauvegarde VOXIDE envoyée par le jeu (site, itch.io, .exe, Steam…) : l'XP du site monte aussi quand on joue ailleurs
+  cloudVx(nom) { const s = this.one("SELECT profil FROM sauvegardes_jeu WHERE nom = ? AND jeu = 'voxide'", nom); try { return s ? JSON.parse(s.profil) : null; } catch (e) { return null; } }
+  lierCode(nom, code) { if (typeof code === 'string' && /^[A-Z0-9]{4,10}$/.test(code)) this.sql.exec('INSERT INTO codes_vx VALUES (?, ?) ON CONFLICT(code) DO UPDATE SET nom = excluded.nom', code, nom); }
+  // complète le profil : temps et succès de VOXIDE (sauvegarde en ligne), succès du site, parrainage
+  enrichir(nom, d) {
+    const now = Date.now(), save = this.cloudVx(nom), vx = vxDe(save);
+    if (vx.temps) d.abs.voxide = Math.max(d.abs.voxide || 0, vx.temps);
+    if (save && save.social) this.lierCode(nom, save.social.code);
+    const p = this.one('SELECT parrain, valide FROM parrainages WHERE filleul = ?', nom);
+    d.filleul = p ? p.parrain : undefined; d.bonus = p ? PARR.filleul : 0;
+    const a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
+    let e = etatSrv(d); const ctx = { vx, temps: e.temps, nbJeux: Object.values(e.tj).filter(v => v >= 300).length, compte: true, look: !!d.cosm.avatar && d.cosm.avatar !== 'recrue', achats: a ? a.n : 0 };
+    for (const s of CAT.SUCCES) if (!d.succes[s.id]) { try { if ((s.v(ctx) || 0) >= s.but) d.succes[s.id] = now; } catch (_) { } }
+    e = etatSrv(d);
+    if (p && !p.valide && e.niv >= PARR.niv) this.validerFilleul(nom, p.parrain);
+    for (const f of this.all('SELECT filleul FROM parrainages WHERE parrain = ? AND valide = 0', nom)) if (etatSrv(this.profilData(f.filleul)).niv >= PARR.niv) this.validerFilleul(f.filleul, nom);
+    d.parr = (this.one('SELECT COUNT(*) AS n FROM parrainages WHERE parrain = ? AND valide = 1', nom) || {}).n || 0;
+    return { save, achats: a ? a.n : 0 };
+  }
+  // le filleul a vraiment joué (niveau 3) : récompense pour les deux, une seule fois
+  validerFilleul(filleul, parrain) {
+    this.sql.exec('UPDATE parrainages SET valide = 1, quand = ? WHERE filleul = ? AND valide = 0', Date.now(), filleul);
+    for (const n of [filleul, parrain]) this.sql.exec("INSERT INTO soldes (nom, jeu, a_reclamer, total) VALUES (?, 'voxide', ?, 0) ON CONFLICT(nom, jeu) DO UPDATE SET a_reclamer = a_reclamer + excluded.a_reclamer", n, PARR.eclats);
+  }
+  // fiche courte d'un joueur pour la liste d'amis
+  fiche(n) {
+    const r = this.one('SELECT data, maj FROM profils WHERE nom = ?', n); const d = r ? JSON.parse(r.data) : {};
+    return { nom: n, vu: r ? r.maj : 0, data: { cosm: d.cosm || {}, mes: d.mes || {}, abs: d.abs || {}, succes: d.succes || {} }, vx: carriere(this.cloudVx(n)) };
+  }
   user(req) {
     const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, '');
     if (!t) return null; const s = this.one('SELECT nom, expire FROM sessions WHERE jeton = ?', t);
@@ -187,6 +240,10 @@ export class Bank extends DurableObject {
           if (this.one('SELECT nom FROM comptes WHERE nom_bas = ?', nom.toLowerCase())) return err('Ce nom est déjà pris', 409);
           if (email && this.one('SELECT nom FROM comptes WHERE email = ?', email)) return err('Ce courriel est déjà utilisé par un autre compte', 409);
           const sel = rnd(16); this.sql.exec('INSERT INTO comptes (nom, nom_bas, sel, hash, cree, email) VALUES (?, ?, ?, ?, ?, ?)', nom, nom.toLowerCase(), sel, await hashPass(pass, sel), Date.now(), email || null);
+          // lien d'invitation : au plus 3 comptes parrainés par connexion internet et par jour (anti-triche)
+          const par = b.parrain && this.one('SELECT nom FROM comptes WHERE nom_bas = ?', String(b.parrain).trim().toLowerCase().slice(0, 40));
+          if (par && par.nom !== nom) { const k = 'p:' + ip, f = this.fails.get(k) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 864e5) { f.n = 0; f.t = Date.now(); }
+            if (f.n < 3) { f.n++; this.fails.set(k, f); this.sql.exec('INSERT OR IGNORE INTO parrainages VALUES (?, ?, ?, 0)', nom, par.nom, Date.now()); } }
           return json({ jeton: this.newSession(nom), nom });
         }
         if (!nom) return err('Entre ton nom de joueur ou ton courriel');
@@ -219,38 +276,71 @@ export class Bank extends DurableObject {
       if (path === 'joueur' && m === 'GET') {
         const c = this.one('SELECT nom, cree FROM comptes WHERE nom_bas = ?', String(url.searchParams.get('nom') || '').trim().toLowerCase().slice(0, 40));
         if (!c) return err('Joueur introuvable', 404);
-        const p = this.one('SELECT data FROM profils WHERE nom = ?', c.nom); const d = p ? JSON.parse(p.data) : {}; delete d.sync;
-        return json({ nom: c.nom, cree: c.cree, data: d });
+        const p = this.one('SELECT data, maj FROM profils WHERE nom = ?', c.nom); const d = p ? JSON.parse(p.data) : {}; delete d.sync; delete d.boutique;
+        const moi = this.user(req); let relation = '';
+        if (moi && moi !== c.nom) { const x = this.one('SELECT etat FROM amis WHERE a = ? AND b = ?', moi, c.nom), y = this.one('SELECT etat FROM amis WHERE a = ? AND b = ?', c.nom, moi); relation = x && x.etat === 'ok' ? 'ami' : x ? 'envoyee' : y ? 'recue' : ''; }
+        return json({ nom: c.nom, cree: c.cree, vu: p ? p.maj : 0, relation, carriere: carriere(this.cloudVx(c.nom)), data: d });
       }
       const nom = this.user(req); if (!nom) return err('Connexion requise', 401);
       // profil du joueur : temps de jeu (mesuré par les jeux), succès, avatar/cadre/bannière/titre. Une seule requête à l'ouverture du site.
       if (path === 'profil' && (m === 'POST' || m === 'GET')) {
         const b = m === 'POST' ? await req.json().catch(() => ({})) : {};
-        const row = this.one('SELECT data FROM profils WHERE nom = ?', nom); const d = row ? JSON.parse(row.data) : {};
-        for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
-        const now = Date.now(), okId = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x);
+        const d = this.profilData(nom), now = Date.now(), okId = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x);
         // le temps ajouté ne peut pas dépasser le temps écoulé depuis le dernier envoi (+10 min)
         let reste = Math.max(0, (now - (d.sync || 0)) / 1000) + 600;
         if (b.temps && typeof b.temps === 'object') for (const [j, v] of Object.entries(b.temps).slice(0, 20)) {
           if (!okId(j)) continue; const n = Math.min(Math.max(0, Number(v) || 0), 12 * 3600, reste); if (n <= 0) continue; reste -= n; d.mes[j] = Math.round((d.mes[j] || 0) + n);
         }
         if (b.abs && typeof b.abs === 'object') for (const [j, v] of Object.entries(b.abs).slice(0, 20)) if (okId(j)) d.abs[j] = Math.max(d.abs[j] || 0, Math.min(Math.round(Number(v) || 0), 36e6));
-        if (Array.isArray(b.succes)) for (const x of b.succes.slice(0, 100)) if (typeof x === 'string' && /^[a-z0-9_]{2,30}$/.test(x) && !d.succes[x] && Object.keys(d.succes).length < 300) d.succes[x] = now;
-        // thème acheté avec les jetons : 1 par minute de jeu + 25 par succès (même calcul que profil.js), moins les achats
+        if (Array.isArray(b.succes)) for (const x of b.succes.slice(0, 100)) if (SUCCES_IDS.has(x) && !d.succes[x]) d.succes[x] = now;
+        if (b.vxcode) this.lierCode(nom, String(b.vxcode));
+        const { save, achats } = this.enrichir(nom, d);
+        // objet acheté avec les jetons (prix lus dans le catalogue partagé)
         if (b.acheter !== undefined) {
-          const [k, ...reste] = String(b.acheter).split(':'), idObj = reste.join(':'), prix = CAT.prix(k, idObj); if (!prix) return err('Cet objet ne s\'achète pas avec des jetons');
+          const [k, ...rr] = String(b.acheter).split(':'), idObj = rr.join(':'), prix = CAT.prix(k, idObj); if (!prix) return err('Cet objet ne s\'achète pas avec des jetons');
           const cle = k + ':' + idObj;
           if (!d.boutique[cle] && !(k === 'theme' && d.boutique[idObj])) {
-            let t = 0; for (const j of new Set([...Object.keys(d.mes), ...Object.keys(d.abs)])) t += Math.max(d.mes[j] || 0, d.abs[j] || 0);
-            const gagnes = Math.floor(t / 60) + 25 * Object.keys(d.succes).filter(x => SUCCES_IDS.has(x)).length, dep = Object.values(d.boutique).reduce((a, v) => a + (Number(v) || 0), 0);
-            if (gagnes - dep < prix) return err(`Il te manque ${prix - (gagnes - dep)} jetons`, 402);
+            const dispo = jetonsSrv(d); if (dispo < prix) return err(`Il te manque ${prix - dispo} jetons`, 402);
             d.boutique[cle] = prix;
           }
         }
         if (b.cosm && typeof b.cosm === 'object') for (const k of ['avatar', 'cadre', 'fond', 'titre', 'theme']) if (typeof b.cosm[k] === 'string' && /^[a-z0-9_:~-]{1,60}$/.test(b.cosm[k])) d.cosm[k] = b.cosm[k];
-        if (m === 'POST') { d.sync = now; this.sql.exec('INSERT INTO profils VALUES (?, ?, ?) ON CONFLICT(nom) DO UPDATE SET data = excluded.data, maj = excluded.maj', nom, JSON.stringify(d), now); }
-        const c = this.one('SELECT cree FROM comptes WHERE nom = ?', nom), a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
-        delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats: a ? a.n : 0, data: d });
+        if (m === 'POST') { d.sync = now; this.sauverProfil(nom, d); }
+        const c = this.one('SELECT cree FROM comptes WHERE nom = ?', nom);
+        const demandes = (this.one("SELECT COUNT(*) AS n FROM amis WHERE b = ? AND etat = 'att'", nom) || {}).n || 0;
+        // codes VOXIDE des amis : le jeu les ajoute tout seul à sa liste d'amis
+        const amisVx = this.all("SELECT c.code, a.b AS nom FROM amis a JOIN codes_vx c ON c.nom = a.b WHERE a.a = ? AND a.etat = 'ok'", nom).map(r => ({ code: r.code, nom: r.nom }));
+        delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats, demandes, amisVx, carriere: carriere(save), data: d });
+      }
+      // ===== AMIS =====
+      if (path === 'amis' && m === 'GET') {
+        const rows = this.all('SELECT a, b, etat, quand FROM amis WHERE a = ? OR b = ?', nom, nom);
+        const amis = rows.filter(r => r.etat === 'ok' && r.a === nom).map(r => r.b), recus = rows.filter(r => r.etat === 'att' && r.b === nom).map(r => r.a), envoyes = rows.filter(r => r.etat === 'att' && r.a === nom).map(r => r.b);
+        const connus = new Set([nom, ...amis, ...recus, ...envoyes]);
+        // suggestions : amis de VOXIDE (codes dans la sauvegarde en ligne ou envoyés par le site) qui ont un compte Walax
+        const save = this.cloudVx(nom), codes = new Set(Object.keys(save && save.social && save.social.friends || {}));
+        for (const x of String(url.searchParams.get('vx') || '').split(',')) if (/^[A-Z0-9]{4,10}$/.test(x)) codes.add(x);
+        const sugg = []; for (const code of [...codes].slice(0, 200)) { const r = this.one('SELECT nom FROM codes_vx WHERE code = ?', code); if (r && !connus.has(r.nom)) { connus.add(r.nom); sugg.push(r.nom); } }
+        const filleuls = this.all('SELECT filleul, valide FROM parrainages WHERE parrain = ? ORDER BY quand DESC LIMIT 100', nom);
+        return json({ amis: amis.slice(0, 300).map(n => this.fiche(n)), recus: recus.map(n => this.fiche(n)), envoyes: envoyes.map(n => ({ nom: n })), suggestions: sugg.slice(0, 20).map(n => this.fiche(n)),
+          parrainage: { code: nom, filleuls: filleuls.map(f => ({ nom: f.filleul, valide: !!f.valide })), valides: filleuls.filter(f => f.valide).length, regles: PARR } });
+      }
+      if (path === 'amis' && m === 'POST') {
+        const b = await req.json().catch(() => ({})); const c = this.one('SELECT nom FROM comptes WHERE nom_bas = ?', String(b.nom || '').trim().toLowerCase().slice(0, 40));
+        if (!c) return err('Aucun joueur avec ce nom', 404); const autre = c.nom; if (autre === nom) return err('C\'est toi !');
+        const lien = (x, y) => this.one('SELECT etat FROM amis WHERE a = ? AND b = ?', x, y), now = Date.now();
+        if (b.action === 'ajouter') {
+          if ((lien(nom, autre) || {}).etat === 'ok') return json({ ok: true, etat: 'ok' });
+          if ((lien(autre, nom) || {}).etat === 'att') { this.sql.exec("UPDATE amis SET etat = 'ok', quand = ? WHERE a = ? AND b = ?", now, autre, nom); this.sql.exec("INSERT OR REPLACE INTO amis VALUES (?, ?, 'ok', ?)", nom, autre, now); return json({ ok: true, etat: 'ok' }); }
+          if ((this.one("SELECT COUNT(*) AS n FROM amis WHERE a = ? AND etat = 'att'", nom) || {}).n >= 100) return err('Trop de demandes en attente');
+          this.sql.exec("INSERT OR IGNORE INTO amis VALUES (?, ?, 'att', ?)", nom, autre, now); return json({ ok: true, etat: 'att' });
+        }
+        if (b.action === 'accepter') {
+          if ((lien(autre, nom) || {}).etat !== 'att') return err('Plus de demande de ce joueur');
+          this.sql.exec("UPDATE amis SET etat = 'ok', quand = ? WHERE a = ? AND b = ?", now, autre, nom); this.sql.exec("INSERT OR REPLACE INTO amis VALUES (?, ?, 'ok', ?)", nom, autre, now); return json({ ok: true, etat: 'ok' });
+        }
+        if (['refuser', 'annuler', 'retirer'].includes(b.action)) { this.sql.exec('DELETE FROM amis WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', nom, autre, autre, nom); return json({ ok: true, etat: '' }); }
+        return err('Action inconnue');
       }
       if (path === 'courriel' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const email = String(b.email || '').trim().toLowerCase();
