@@ -9,6 +9,8 @@
    Le compte est le même que sur le site (localStorage 'valhook_compte'). */
 (() => {
   const KEY = 'valhook_compte';
+  // chargé par le portail (boutique du site) : on garde seulement les illustrations, pas les protections propres aux jeux
+  const PORTAIL = !!(document.currentScript && document.currentScript.dataset.portail);
   const ORIGIN = /walaxgames\.com$|workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? '' : 'https://walaxgames.com';
   const API = ORIGIN + '/api/';
   const W = { cfg: null, S: {}, packs: null, monnaie: '', actif: false, last: 0 };
@@ -211,11 +213,11 @@
       document.head.appendChild(st); document.body.appendChild(d); d.querySelector('button').onclick = () => d.remove();
     } catch (e) { }
   }
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(verifGPU, 1500)); else setTimeout(verifGPU, 1500);
+  if (!PORTAIL) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(verifGPU, 1500)); else setTimeout(verifGPU, 1500); }
   // ---------- Outils de développement (F12) : on les rend difficiles d'accès pendant le jeu ----------
   // Ce n'est PAS une vraie protection (un joueur décidé peut toujours les ouvrir par le menu du navigateur),
   // mais ça bloque les raccourcis, le clic droit, et cache le jeu tant que le panneau est ouvert en bas de l'écran.
-  (function antiDevtools() {
+  if (!PORTAIL) (function antiDevtools() {
     addEventListener('keydown', e => {
       const k = (e.key || '').toUpperCase(), c = e.ctrlKey || e.metaKey;
       if (k === 'F12' || (c && e.shiftKey && ['I', 'J', 'C', 'K'].includes(k)) || (c && k === 'U') || (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(k))) { e.preventDefault(); e.stopImmediatePropagation(); }

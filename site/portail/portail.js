@@ -19,6 +19,7 @@
     share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
     tag: '<svg viewBox="0 0 24 24"><path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
     clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     save: '<svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg>',
     card: '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>',
@@ -230,8 +231,8 @@
   // ---------- navigation ----------
   function renderNav(active) {
     const live = JEUX.filter(g => !isSoon(g));
-    $('#nav').innerHTML = `<button data-n="home" class="${active === 'home' ? 'on' : ''}">Accueil</button>` + live.map(g => `<button data-n="${g.id}" class="${active === g.id ? 'on' : ''}">Jouer à ${esc(g.titre)}</button>`).join('') + (JEUX.some(isSoon) ? `<button data-n="bientot">Bientôt</button>` : '');
-    $$('#nav button').forEach(b => b.onclick = () => { const n = b.dataset.n; if (n === 'home') go({}); else if (n === 'bientot') { if (!$('#bientot')) { history.pushState(null, '', './#bientot'); route(); } else $('#bientot').scrollIntoView({ behavior: 'smooth' }); } else go({ jeu: n }); });
+    $('#nav').innerHTML = `<button data-n="home" class="${active === 'home' ? 'on' : ''}">Accueil</button>` + live.map(g => `<button data-n="${g.id}" class="${active === g.id ? 'on' : ''}">Jouer à ${esc(g.titre)}</button>`).join('') + `<button data-n="boutique" class="${active === 'boutique' ? 'on' : ''}">Boutique</button>` + (JEUX.some(isSoon) ? `<button data-n="bientot">Bientôt</button>` : '');
+    $$('#nav button').forEach(b => b.onclick = () => { const n = b.dataset.n; if (n === 'home') go({}); else if (n === 'boutique') go({ boutique: 'voxide' }); else if (n === 'bientot') { if (!$('#bientot')) { history.pushState(null, '', './#bientot'); route(); } else $('#bientot').scrollIntoView({ behavior: 'smooth' }); } else go({ jeu: n }); });
   }
   addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 30), { passive: true });
 
@@ -329,6 +330,68 @@
   }
 
   // ---------- catégorie ----------
+  // ---------- Boutique : monnaie premium de chaque jeu ----------
+  const SHOP = {
+    voxide: { mon: 'éclats', col: '#38e6ff' },
+    valhook: { mon: 'runes', col: '#ffb340' },
+    concierge: { mon: 'gemmes', col: '#b44dff' },
+    yeet: { mon: 'gemmes', col: '#3ee08a' },
+  };
+  const packCache = {};
+  async function shopPage(id, achat) {
+    const jeux = JEUX.filter(x => SHOP[x.id]);
+    const g = jeux.find(x => x.id === id) || jeux.find(x => !isSoon(x)) || jeux[0]; if (!g) return home();
+    const cfg = SHOP[g.id], soon = isSoon(g);
+    renderNav('boutique'); document.title = 'Boutique — ' + g.titre + ' | Walax Games';
+    setMeta('Achète des ' + cfg.mon + ' pour ' + g.titre + ' sur Walax Games. Paiement sécurisé par Stripe, livré dans le jeu.');
+    $('#view').innerHTML = `<div class="wrap shop5">
+      <header class="shh"><span class="eyebrow">Boutique</span><h1 class="big2">Recharge tes <em>${esc(cfg.mon)}</em></h1>
+        <p>Achète la monnaie premium de tes jeux. Elle arrive dans le jeu dès ta prochaine partie, sur le même compte Walax.</p></header>
+      <div class="shtabs">${jeux.map(x => `<button class="shtab ${x.id === g.id ? 'on' : ''} ${isSoon(x) ? 'soon' : ''}" data-shop="${x.id}" style="--c:${SHOP[x.id].col}"><img src="${esc(x.image)}" alt=""><span><b>${esc(x.titre)}</b><small>${isSoon(x) ? 'Bientôt' : esc(SHOP[x.id].mon)}</small></span></button>`).join('')}</div>
+      ${achat === 'ok' ? `<div class="shok">${I.check}<div><b>Paiement réussi, merci !</b><span>Tes ${esc(cfg.mon)} sont ajoutés à ton compte. Lance ${esc(g.titre)} en étant connecté pour les recevoir.</span></div>${soon ? '' : `<button class="btn pri" data-playg="${g.id}">${I.play} Jouer à ${esc(g.titre)}</button>`}</div>` : ''}
+      <div class="shacc" id="shacc"></div>
+      <div class="shpk" id="shpk" style="--wc:${cfg.col}"><p class="shload">Chargement des offres…</p></div>
+      <div class="shsec">${I.lock || ''}<span>Paiement sécurisé par Stripe. Nous ne voyons jamais tes informations bancaires. Les ${esc(cfg.mon)} n'ont pas de valeur en argent réel et restent propres à ${esc(g.titre)}. <a href="conditions">Conditions</a></span></div>
+    </div>`;
+    $$('[data-shop]').forEach(b => b.onclick = () => go({ boutique: b.dataset.shop }));
+    $$('[data-playg]').forEach(b => b.onclick = () => { location.href = 'jeux/' + b.dataset.playg + '/index.html'; });
+    if (achat) history.replaceState(null, '', '?boutique=' + g.id);
+    scrollTo(0, 0);
+    const accBox = () => {
+      const el = $('#shacc'); if (!el) return;
+      el.innerHTML = S.jeton ? `<span class="av">${esc((S.nom || '?')[0].toUpperCase())}</span><div><b>${esc(S.nom)}</b><small>Les achats iront sur ce compte</small></div><button class="btn ghost sm" id="sh-sw">Changer de compte</button>`
+        : `<div><b>Connecte-toi pour acheter</b><small>Utilise le même compte que dans le jeu, sinon tu ne recevras pas tes ${esc(cfg.mon)}.</small></div><button class="btn pri sm" id="sh-in">Se connecter</button>`;
+      const a = $('#sh-in'); if (a) a.onclick = () => accountModal('connexion');
+      const b = $('#sh-sw'); if (b) b.onclick = () => accountModal();
+    };
+    accBox(); const iv = setInterval(() => { if (!$('#shacc')) return clearInterval(iv); const k = S.jeton || ''; if (iv.k !== k) { iv.k = k; accBox(); } }, 700);
+    let d = packCache[g.id];
+    try { if (!d) d = packCache[g.id] = await api('packs?jeu=' + g.id); } catch (e) { const el = $('#shpk'); if (el) el.innerHTML = `<p class="shload">Impossible de charger les offres. Réessaie dans un instant.</p>`; return; }
+    const el = $('#shpk'); if (!el) return;
+    const ent = Object.entries(d.packs || {}), nb = ent.length;
+    const illus = (i) => window.WalaxAchats && WalaxAchats.illus ? WalaxAchats.illus(Math.round(i * 4 / Math.max(1, nb - 1)), cfg.col) : '';
+    const dispo = d.actif && !soon;
+    el.innerHTML = ent.map(([pid, pk], i) => {
+      const tot = pk.runes + (pk.bonus || 0), tag = i === nb - 1 && nb > 2 ? '<span class="tg best">Meilleure valeur</span>' : i === 1 ? '<span class="tg">Populaire</span>' : '';
+      return `<div class="spk rv" data-pk="${pid}">${tag}<div class="art">${illus(i)}</div><div class="bd">
+        <div class="nm">${esc((pk.nom || '').replace(/gemmes/i, cfg.mon) || (tot + ' ' + cfg.mon))}</div>
+        <div class="q">${tot.toLocaleString('fr-CA')} <small>${esc(cfg.mon)}</small></div>${pk.bonus ? `<div class="bn">dont ${pk.bonus.toLocaleString('fr-CA')} offerts</div>` : '<div class="bn">&nbsp;</div>'}
+        <button class="btn pri" ${dispo ? '' : 'disabled'}>${soon ? 'Bientôt' : dispo ? prix(pk.cents) : 'Bientôt'}</button></div></div>`;
+    }).join('');
+    $$('.spk', el).forEach(c => { tilt(c, 8); const b = $('button', c); b.onclick = () => buy(g, c.dataset.pk, b); });
+    reveal(el);
+  }
+  const prix = c => (c / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' });
+  async function buy(g, pack, btn) {
+    if (!S.jeton) { accountModal('connexion'); toast('Connecte-toi d\'abord'); return; }
+    const win = window.open('', '_blank'); const t = btn.innerHTML; btn.disabled = true; btn.textContent = 'Ouverture…';
+    try {
+      const d = await api('acheter', { pack, jeu: g.id, retour: location.origin + '/?boutique=' + g.id });
+      if (win) win.location = d.url; else location.href = d.url;
+    } catch (e) { if (win) win.close(); toast(e.message); }
+    btn.disabled = false; btn.innerHTML = t;
+  }
+
   function catPage(id) {
     const c = catOf(id); if (!c) return home(); renderNav(''); pauseHero();
     document.title = c[1] + ' — Walax Games';
@@ -425,10 +488,11 @@
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine', 'playing');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
-    if (g) gamePage(g, play); else if (cat) catPage(cat); else home();
+    if (g) gamePage(g, play); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
   }
-  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  window.WalaxGo = go;
   addEventListener('popstate', () => route());
   $$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.nav ? { cat: a.dataset.nav } : {}); }));
   $('#yr').textContent = new Date().getFullYear();

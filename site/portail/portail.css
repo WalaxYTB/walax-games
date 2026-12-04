@@ -424,3 +424,38 @@ body:has(.bgvid) .hero5 .h3bg{display:none}
 @media (max-width:760px){.kick em.mhide{display:none}body.has3d .vspace{height:clamp(190px,31vh,260px)}.slog{gap:10px;letter-spacing:2px;font-size:16px!important;margin-top:24px!important}}
 body.panel-hov .cring{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:rgba(255,61,110,.9);background:rgba(255,61,110,.08)}body.panel-hov{cursor:pointer}
 .vtip{right:auto;left:50%;transform:translateX(-50%);bottom:-6px}
+/* ---- Boutique ---- */
+.shop5{padding-top:120px;padding-bottom:40px}
+.shh{max-width:720px;margin-bottom:30px}.shh p{color:var(--mut);font-size:17px;margin:0}
+.shtabs{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.shtab{display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;border-radius:16px;background:rgba(18,20,31,.94);border:1px solid var(--line);color:#fff;text-align:left;transition:border-color .25s,transform .25s,box-shadow .25s}
+.shtab img{width:64px;height:40px;object-fit:cover;border-radius:10px}
+.shtab b{display:block;font:800 15px Rubik}.shtab small{color:var(--mut);font-size:12.5px;text-transform:capitalize}
+.shtab:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2)}
+.shtab.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 10px 30px -10px var(--c)}
+.shtab.soon{opacity:.6}
+.shok{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;margin-bottom:18px;border-radius:16px;background:rgba(62,224,138,.1);border:1px solid rgba(62,224,138,.45)}
+.shok>svg{width:30px;height:30px;flex:none;stroke:var(--ok);fill:none;stroke-width:2.6}
+.shok div{flex:1;min-width:220px}.shok b{display:block;font:800 17px Rubik}.shok span{color:#cfe9d9}
+.shacc{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:22px;border-radius:16px;background:rgba(18,20,31,.94);border:1px solid var(--line)}
+.shacc div{flex:1}.shacc b{display:block;font:800 15.5px Rubik}.shacc small{color:var(--mut)}
+.shacc .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--grad);font:900 18px Rubik}
+.shpk{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.shload{color:var(--mut)}
+.spk{position:relative;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#1b1e30,#131523);border:1px solid var(--line);transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;transform-style:preserve-3d}
+.spk:hover{border-color:var(--wc);box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 40px -12px var(--wc)}
+.spk .art{position:relative;aspect-ratio:6/5;background:radial-gradient(ellipse at 50% 60%,color-mix(in srgb,var(--wc) 22%,transparent),transparent 65%),linear-gradient(135deg,#0d2436,#1d0c3d)}
+.spk .art svg.wi{position:absolute;inset:8% 6% 2%;width:88%;height:90%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.45));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.spk:hover .art svg.wi{transform:scale(1.07) translateY(-3px)}
+.spk .tg{position:absolute;top:12px;left:12px;z-index:2;padding:5px 10px;border-radius:8px;font:900 italic 11px Rubik;text-transform:uppercase;letter-spacing:.6px;color:#1a0d02;background:linear-gradient(180deg,#ffe08a,#f0a93a)}
+.spk .tg.best{color:#fff;background:var(--grad)}
+.spk .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.spk .nm{font:900 italic 14px Rubik;text-transform:uppercase;letter-spacing:.3px}
+.spk .q{font:900 26px Rubik;color:var(--wc)}.spk .q small{font-size:14px;color:var(--mut);font-weight:700}
+.spk .bn{font:700 12.5px Rubik;color:#ffd36b;min-height:16px}
+.spk .btn{margin-top:10px;width:100%;justify-content:center}
+.spk .btn[disabled]{opacity:.5;cursor:default}
+.shsec{display:flex;gap:10px;align-items:flex-start;margin-top:26px;color:var(--mut);font-size:13.5px;line-height:1.5}.shsec svg{width:18px;height:18px;flex:none;stroke:var(--mut);fill:none;stroke-width:2}
+.shsec a{color:#ff8aa6}
+@media (max-width:760px){.shop5{padding-top:96px}.shpk{grid-template-columns:repeat(2,1fr);gap:10px}.shtab{flex:1 1 45%}}
+.spk svg.wi{fill:initial;stroke:initial}
