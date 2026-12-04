@@ -20,7 +20,7 @@ const ITCH_PACKS_DEF = { voxide: {
   p3: { id: 5514085, url: 'https://walax.itch.io/voxide-coffre', prix: '19,99 $ US' },
   p4: { id: 5514089, url: 'https://walax.itch.io/voxide-tresor', prix: '31,99 $ US' },
   p5: { id: 5514094, url: 'https://walax.itch.io/voxide-montagne', prix: '77,99 $ US' } } };
-const ITCH_OAUTH_DEF = '';   // identifiant (public) de l'application OAuth itch.io
+const ITCH_OAUTH_DEF = 'e760951186a92d6d8af178059543023b';   // identifiant (public) de l'application OAuth itch.io
 const itchPacks = env => { try { return env.ITCH_PACKS ? JSON.parse(env.ITCH_PACKS) : ITCH_PACKS_DEF; } catch (e) { return ITCH_PACKS_DEF; } };
 export const JEUX = {
   valhook: { monnaie: 'runes', packs: PACKS },
