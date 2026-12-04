@@ -26,6 +26,7 @@
     return (imgCache[id] = cv.toDataURL());
   }
   function avatar(id, cls = '') { const a = CAT.sprite(id); return `<img class="pxav ${a.holo ? 'holo' : ''} ${cls}" src="${avatarURL(id)}" alt="" draggable="false">`; }
+  const sfx = n => window.WalaxSfx && WalaxSfx.play(n);
   const NOMS = { walax: 'Walax Games', voxide: 'VOXIDE', valhook: 'VALHOOK', concierge: 'Le Concierge', yeet: 'Yeet Express', signal13: 'SIGNAL 13' };
   const IC = {
     user: '<circle cx="12" cy="9" r="3.6"/><path d="M5.5 19c1-3.6 3.5-5.2 6.5-5.2s5.5 1.6 6.5 5.2"/>',
@@ -150,6 +151,7 @@
     if (b.niv > a.niv && a.xp > 0) lots.push({ med: `<span class="pfn-lv">${b.niv}</span>`, k: 'Niveau supérieur', t: 'Niveau ' + b.niv, x: debloquesAuNiveau(a.niv, b.niv) });
     let box = document.getElementById('pf-notes'); if (!box) { box = document.createElement('div'); box.id = 'pf-notes'; document.body.appendChild(box); }
     lots.forEach((l, i) => setTimeout(() => {
+      if (window.WalaxSfx) WalaxSfx.play(l.k === 'Niveau supérieur' ? 'niveau' : 'succes');
       const n = document.createElement('div'); n.className = 'pfn'; n.innerHTML = `${l.med}<div><small>${esc(l.k)}</small><b>${esc(l.t)}</b>${l.x ? `<span>${esc(l.x)}</span>` : ''}</div>`;
       box.appendChild(n); requestAnimationFrame(() => n.classList.add('on')); setTimeout(() => { n.classList.remove('on'); setTimeout(() => n.remove(), 500); }, 5200);
     }, 600 + i * 900));
@@ -320,8 +322,8 @@
       const it = item(C.onglet, C.sel) || item(C.onglet, eq[C.onglet]);
       if (a === 'compte') return o.compte && o.compte('inscription');
       if (a === 'try') { P.essai = it.id; appliquer(it.id); o.toast && o.toast('Aperçu du thème ' + it.nom + ' : il disparaît quand tu quittes le casier'); return; }
-      if (a === 'eq') { b.disabled = true; await sync({ cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; o.toast && o.toast(it.nom + ' équipé'); return redessine(); }
-      if (a === 'buy') { b.disabled = true; try { await sync({ acheter: C.onglet + ':' + it.id, cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; o.toast && o.toast(it.nom + ' débloqué et équipé'); } catch (e) { o.toast && o.toast(e.message); b.disabled = false; return; } return redessine(); }
+      if (a === 'eq') { sfx('pop'); b.disabled = true; await sync({ cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; o.toast && o.toast(it.nom + ' équipé'); return redessine(); }
+      if (a === 'buy') { b.disabled = true; try { await sync({ acheter: C.onglet + ':' + it.id, cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; sfx('achat'); o.toast && o.toast(it.nom + ' débloqué et équipé'); } catch (e) { sfx('verrou'); o.toast && o.toast(e.message); b.disabled = false; return; } return redessine(); }
     }
     brancheDet();
     view.querySelectorAll('.czt').forEach(t => {
@@ -330,6 +332,7 @@
       t.onmouseleave = () => { const s2 = item(C.onglet, C.sel); card.innerHTML = carteJ(s2 && !possede(s2) ? prevDe(s2) : {}); };
       t.onclick = async () => {
         C.sel = it.id; view.querySelectorAll('.czt.sel').forEach(x => x.classList.remove('sel')); t.classList.add('sel');
+        sfx(possede(it) ? 'pop' : 'verrou');
         if (possede(it) && it.id !== eq[C.onglet]) { P.essai = null; await sync({ cosm: { [C.onglet]: it.id }, silencieux: true }); o.toast && o.toast(it.nom + ' équipé'); return redessine(); }
         det.innerHTML = detail(it); brancheDet(); card.innerHTML = carteJ(possede(it) ? {} : prevDe(it));
         if (innerWidth < 1000) det.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -419,7 +422,7 @@
     el.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
       if (!sess().jeton) { o.compte && o.compte('connexion'); return; }
       const t = THEMES.find(x => x.id === b.dataset.buy); b.disabled = true;
-      try { await sync({ acheter: 'theme:' + t.id, cosm: { theme: t.id }, silencieux: true }); essai = null; o.toast && o.toast('Thème ' + t.nom + ' débloqué et équipé'); }
+      try { await sync({ acheter: 'theme:' + t.id, cosm: { theme: t.id }, silencieux: true }); essai = null; sfx('achat'); o.toast && o.toast('Thème ' + t.nom + ' débloqué et équipé'); }
       catch (e) { o.toast && o.toast(e.message); b.disabled = false; return; }
       fini();
     });

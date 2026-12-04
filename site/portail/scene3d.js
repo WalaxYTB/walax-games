@@ -142,7 +142,7 @@ function mount(opts = {}) {
     if (e.button > 0 || e.target.closest('a,button,input,.h3win,.card,.m5')) return;
     if (hovPanel && hovPanel.url) { location.href = hovPanel.url; return; }
     if (!over) return;
-    boomT = performance.now() / 1000;
+    boomT = performance.now() / 1000; if (window.WalaxSfx) WalaxSfx.play('casse');
     for (const b of B) { const dx = b.x - hit.x, dy = b.y - hit.y, d = Math.hypot(dx, dy) + .5; const f = 14 / d; b.vx = dx / d * f + (Math.random() - .5) * 6; b.vy = dy / d * f + Math.random() * 6; b.vz = 8 + Math.random() * 12; }
   };
   const onScroll = () => { scrollS = Math.min(2.6, scrollY / Math.max(1, innerHeight)); };

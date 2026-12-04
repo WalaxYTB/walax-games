@@ -56,7 +56,7 @@
     if (S.jeton) { b.className = 'acc'; b.innerHTML = WP() ? WP().mini(S.nom) : `<span class="av">${esc(S.nom[0].toUpperCase())}</span><span class="nm">${esc(S.nom)}</span>`; b.title = 'Mon profil'; }
     else { b.className = 'acc out'; b.innerHTML = 'Se connecter'; }
   }
-  function modal(html) { $('#mbox').innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>` + html; $('#modal').hidden = false; $('#mbox [data-x]').onclick = closeModal; }
+  function modal(html) { if (window.WalaxSfx && $('#modal').hidden) WalaxSfx.play('ouvrir'); $('#mbox').innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>` + html; $('#modal').hidden = false; $('#mbox [data-x]').onclick = closeModal; }
   function closeModal() { $('#modal').hidden = true; }
   $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
   const eyeI = '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -534,6 +534,9 @@
   // pubs (seulement si des blocs sont configurés)
   if (C.adsClient && (C.blocBanniere || C.blocCote) && !/X{6}/.test(C.adsClient)) { const s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + C.adsClient; document.head.appendChild(s); }
 
+  // bouton haut-parleur : coupe ou remet les sons du site
+  const sonI = on => on ? '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+  const sb = $('#sonbtn'); if (sb && window.WalaxSfx) { const maj = () => { sb.innerHTML = sonI(WalaxSfx.actif()); sb.classList.toggle('off', !WalaxSfx.actif()); }; maj(); sb.onclick = () => { WalaxSfx.basculer(!WalaxSfx.actif()); maj(); if (WalaxSfx.actif()) WalaxSfx.play('pop'); toast(WalaxSfx.actif() ? 'Sons activés' : 'Sons coupés'); }; } else if (sb) sb.remove();
   renderAcc();
   fetch('jeux.json', { cache: 'no-store' }).then(r => r.json()).then(d => {
     JEUX = d.jeux;
