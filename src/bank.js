@@ -20,6 +20,9 @@ const ITCH_PACKS_DEF = { voxide: {
   p3: { id: 5514085, url: 'https://walax.itch.io/voxide-coffre', prix: '19,99 $ US' },
   p4: { id: 5514089, url: 'https://walax.itch.io/voxide-tresor', prix: '31,99 $ US' },
   p5: { id: 5514094, url: 'https://walax.itch.io/voxide-montagne', prix: '77,99 $ US' } } };
+// boutique de thèmes du site (jetons gagnés en jouant) — mêmes prix et succès que site/portail/profil.js
+const THEMES_PRIX = { sakura: 300, glace: 300, neon: 600, vampire: 800, aurore: 1000 };
+const SUCCES_IDS = new Set(['w_compte', 'w_look', 'w_1h', 'w_5h', 'w_20h', 'w_100h', 'w_2jeux', 'w_achat', 'v_k100', 'v_k1000', 'v_k10000', 'v_r10', 'v_r30', 'v_r50', 'v_boss', 'v_h1000', 'v_pk100', 'v_pk1000', 'v_pw10', 'v_pw50', 'v_serie', 'v_rk', 'v_br1', 'v_br10', 'v_secret', 'v_niv']);
 const ITCH_OAUTH_DEF = 'e760951186a92d6d8af178059543023b';   // identifiant (public) de l'application OAuth itch.io
 const itchPacks = env => { try { return env.ITCH_PACKS ? JSON.parse(env.ITCH_PACKS) : ITCH_PACKS_DEF; } catch (e) { return ITCH_PACKS_DEF; } };
 export const JEUX = {
@@ -225,7 +228,7 @@ export class Bank extends DurableObject {
       if (path === 'profil' && (m === 'POST' || m === 'GET')) {
         const b = m === 'POST' ? await req.json().catch(() => ({})) : {};
         const row = this.one('SELECT data FROM profils WHERE nom = ?', nom); const d = row ? JSON.parse(row.data) : {};
-        for (const k of ['cosm', 'mes', 'abs', 'succes']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
+        for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {};
         const now = Date.now(), okId = x => typeof x === 'string' && /^[a-z0-9_-]{1,24}$/.test(x);
         // le temps ajouté ne peut pas dépasser le temps écoulé depuis le dernier envoi (+10 min)
         let reste = Math.max(0, (now - (d.sync || 0)) / 1000) + 600;
@@ -234,7 +237,17 @@ export class Bank extends DurableObject {
         }
         if (b.abs && typeof b.abs === 'object') for (const [j, v] of Object.entries(b.abs).slice(0, 20)) if (okId(j)) d.abs[j] = Math.max(d.abs[j] || 0, Math.min(Math.round(Number(v) || 0), 36e6));
         if (Array.isArray(b.succes)) for (const x of b.succes.slice(0, 100)) if (typeof x === 'string' && /^[a-z0-9_]{2,30}$/.test(x) && !d.succes[x] && Object.keys(d.succes).length < 300) d.succes[x] = now;
-        if (b.cosm && typeof b.cosm === 'object') for (const k of ['avatar', 'cadre', 'fond', 'titre']) if (typeof b.cosm[k] === 'string' && /^[a-z0-9_:-]{1,40}$/.test(b.cosm[k])) d.cosm[k] = b.cosm[k];
+        // thème acheté avec les jetons : 1 par minute de jeu + 25 par succès (même calcul que profil.js), moins les achats
+        if (b.acheter !== undefined) {
+          const prix = THEMES_PRIX[b.acheter]; if (!prix) return err('Thème inconnu');
+          if (!d.boutique[b.acheter]) {
+            let t = 0; for (const j of new Set([...Object.keys(d.mes), ...Object.keys(d.abs)])) t += Math.max(d.mes[j] || 0, d.abs[j] || 0);
+            const gagnes = Math.floor(t / 60) + 25 * Object.keys(d.succes).filter(x => SUCCES_IDS.has(x)).length, dep = Object.values(d.boutique).reduce((a, v) => a + (Number(v) || 0), 0);
+            if (gagnes - dep < prix) return err(`Il te manque ${prix - (gagnes - dep)} jetons`, 402);
+            d.boutique[b.acheter] = prix;
+          }
+        }
+        if (b.cosm && typeof b.cosm === 'object') for (const k of ['avatar', 'cadre', 'fond', 'titre', 'theme']) if (typeof b.cosm[k] === 'string' && /^[a-z0-9_:-]{1,40}$/.test(b.cosm[k])) d.cosm[k] = b.cosm[k];
         if (m === 'POST') { d.sync = now; this.sql.exec('INSERT INTO profils VALUES (?, ?, ?) ON CONFLICT(nom) DO UPDATE SET data = excluded.data, maj = excluded.maj', nom, JSON.stringify(d), now); }
         const c = this.one('SELECT cree FROM comptes WHERE nom = ?', nom), a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
         delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats: a ? a.n : 0, data: d });

@@ -345,7 +345,22 @@
     yeet: { mon: 'gemmes', col: '#3ee08a' },
   };
   const packCache = {};
+  const themeTab = on => WP() ? `<button class="shtab th ${on ? 'on' : ''}" data-shop="themes" style="--c:var(--a2)"><span class="thico">${WP().COIN}</span><span><b>Thèmes du site</b><small>Avec tes jetons</small></span></button>` : '';
+  function themesPage() {
+    const jeux = JEUX.filter(x => SHOP[x.id]);
+    renderNav('boutique'); document.title = 'Thèmes du site | Walax Games'; setMeta('Change les couleurs de Walax Games avec des thèmes gagnés en jouant.');
+    $('#view').innerHTML = `<div class="wrap shop5">
+      <header class="shh"><span class="eyebrow">Boutique</span><h1 class="big2">Thèmes du <em>site</em></h1>
+        <p>Change les couleurs de tout Walax Games. Gagne des thèmes en montant de niveau, en réussissant des succès, ou achète-les avec les jetons que tu gagnes en jouant.</p></header>
+      <div class="shtabs">${jeux.map(x => `<button class="shtab ${isSoon(x) ? 'soon' : ''}" data-shop="${x.id}" style="--c:${SHOP[x.id].col}"><img src="${esc(x.image)}" alt=""><span><b>${esc(x.titre)}</b><small>${isSoon(x) ? 'Bientôt' : esc(SHOP[x.id].mon)}</small></span></button>`).join('')}${themeTab(true)}</div>
+      <div id="thz"></div></div>`;
+    $$('[data-shop]').forEach(b => b.onclick = () => go({ boutique: b.dataset.shop }));
+    scrollTo(0, 0);
+    const draw = () => { const el = $('#thz'); if (el) WP().boutiqueThemes(el, { go, toast, compte: m => accountModal(m) }); };
+    draw(); WP().sync({ silencieux: true }).then(draw);
+  }
   async function shopPage(id, achat) {
+    if (id === 'themes' && WP()) return themesPage();
     const jeux = JEUX.filter(x => SHOP[x.id]);
     const g = jeux.find(x => x.id === id) || jeux.find(x => !isSoon(x)) || jeux[0]; if (!g) return home();
     const cfg = SHOP[g.id], soon = isSoon(g), ITCH = !!(window.WalaxAchats && WalaxAchats.itch);
@@ -354,7 +369,7 @@
     $('#view').innerHTML = `<div class="wrap shop5">
       <header class="shh"><span class="eyebrow">Boutique</span><h1 class="big2">Recharge tes <em>${esc(cfg.mon)}</em></h1>
         <p>${ITCH ? 'Achète la monnaie premium de tes jeux sur itch.io. Elle arrive toute seule dans ta sauvegarde dès que ton compte itch.io est connecté dans le jeu.' : 'Achète la monnaie premium de tes jeux. Elle arrive dans le jeu dès ta prochaine partie, sur le même compte Walax.'}</p></header>
-      <div class="shtabs">${jeux.map(x => `<button class="shtab ${x.id === g.id ? 'on' : ''} ${isSoon(x) ? 'soon' : ''}" data-shop="${x.id}" style="--c:${SHOP[x.id].col}"><img src="${esc(x.image)}" alt=""><span><b>${esc(x.titre)}</b><small>${isSoon(x) ? 'Bientôt' : esc(SHOP[x.id].mon)}</small></span></button>`).join('')}</div>
+      <div class="shtabs">${jeux.map(x => `<button class="shtab ${x.id === g.id ? 'on' : ''} ${isSoon(x) ? 'soon' : ''}" data-shop="${x.id}" style="--c:${SHOP[x.id].col}"><img src="${esc(x.image)}" alt=""><span><b>${esc(x.titre)}</b><small>${isSoon(x) ? 'Bientôt' : esc(SHOP[x.id].mon)}</small></span></button>`).join('')}${themeTab(false)}</div>
       ${achat === 'ok' ? `<div class="shok">${I.check}<div><b>Paiement réussi, merci !</b><span>Tes ${esc(cfg.mon)} sont ajoutés à ton compte. Lance ${esc(g.titre)} en étant connecté pour les recevoir.</span></div>${soon ? '' : `<button class="btn pri" data-playg="${g.id}">${I.play} Jouer à ${esc(g.titre)}</button>`}</div>` : ''}
       ${ITCH && !soon ? `<div class="shsteps"><div><i>1</i><b>Choisis ton pack</b><span>Le paiement se fait sur itch.io, par carte ou PayPal.</span></div><div><i>2</i><b>Ouvre ${esc(g.titre)}</b><span>Va dans Boutique, puis ${esc(cfg.mon[0].toUpperCase() + cfg.mon.slice(1))}.</span></div><div><i>3</i><b>Connecte ton compte itch.io</b><span>Le même que pour l'achat : tes ${esc(cfg.mon)} arrivent tout seuls.</span></div></div>` : '<div class="shacc" id="shacc"></div>'}
       <div class="shpk" id="shpk" style="--wc:${cfg.col}"><p class="shload">Chargement des offres…</p></div>

@@ -40,17 +40,20 @@ function mount(opts = {}) {
   renderer.setPixelRatio(dpr); renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
+  // couleurs du thème choisi sur le site (variables CSS --a1, --a2, --a4)
+  const css = k => { const v = getComputedStyle(document.documentElement).getPropertyValue(k).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? parseInt(v.slice(1), 16) : null; };
+  const K1 = css('--a1') ?? 0xff8a1f, K2 = css('--a2') ?? 0xff3d6e, K4 = css('--a4') ?? 0xb44dff;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x07080d, 30, 75);
   const cam = new THREE.PerspectiveCamera(46, 1, .1, 160);
 
   scene.add(new THREE.HemisphereLight(0x9fb0ff, 0x16091f, 1.15));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-8, 16, 14); scene.add(sun);
-  const pA = new THREE.PointLight(0xff3d6e, 90, 40, 1.5); pA.position.set(-10, 6, 6); scene.add(pA);
+  const pA = new THREE.PointLight(K2, 90, 40, 1.5); pA.position.set(-10, 6, 6); scene.add(pA);
   const pB = new THREE.PointLight(0x7b4dff, 110, 44, 1.5); pB.position.set(12, 8, 0); scene.add(pB);
   const pC = new THREE.PointLight(0x38e6ff, 50, 30, 1.6); pC.position.set(0, 3, 12); scene.add(pC);
 
-  const cA = new THREE.Color(0xff8a1f), cB = new THREE.Color(0xff3d6e), cC = new THREE.Color(0xb44dff);
+  const cA = new THREE.Color(K1), cB = new THREE.Color(K2), cC = new THREE.Color(K4);
   const grad = t => (t < .5 ? cA.clone().lerp(cB, t * 2) : cB.clone().lerp(cC, (t - .5) * 2));
 
   // ---------- terrain ----------
@@ -98,7 +101,7 @@ function mount(opts = {}) {
       const sp = spots[i]; const cvs = document.createElement('canvas'); cvs.width = 640; cvs.height = 400;
       const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 4.5), new THREE.MeshBasicMaterial({ color: [0xff8a1f, 0xff3d6e, 0xb44dff, 0x38e6ff][i % 4], transparent: true, opacity: .35, fog: false }));
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 4.5), new THREE.MeshBasicMaterial({ color: [K1, K2, K4, 0x38e6ff][i % 4], transparent: true, opacity: .35, fog: false }));
       glow.position.z = -.05; const grp = new THREE.Group(); grp.add(glow, mesh);
       const o = { grp, mesh, glow, side: sp[0], y: sp[1], ry: sp[2], rz: sp[3], hov: 0, ph: Math.random() * 6, url: cd.url, t: 0 };
       grp.visible = false; scene.add(grp); panels.push(o);
@@ -116,7 +119,7 @@ function mount(opts = {}) {
   }
 
   // ---------- cubes lumineux ----------
-  const glowGeo = new THREE.BoxGeometry(.5, .5, .5), glowCols = [0xff8a1f, 0xff3d6e, 0xb44dff, 0x38e6ff, 0xffd36b];
+  const glowGeo = new THREE.BoxGeometry(.5, .5, .5), glowCols = [K1, K2, K4, 0x38e6ff, 0xffd36b];
   const glows = [];
   for (let i = 0; i < (mobile ? 12 : 28); i++) {
     const m = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: glowCols[i % 5], transparent: true }));

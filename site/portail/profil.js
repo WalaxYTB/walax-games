@@ -10,8 +10,8 @@
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const sess = () => rd(KEY, {}) || {};
-  const vide = () => ({ cosm: {}, mes: {}, abs: {}, succes: {} });
-  const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['cosm', 'mes', 'abs', 'succes']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; };
+  const vide = () => ({ cosm: {}, mes: {}, abs: {}, succes: {}, boutique: {} });
+  const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; };
 
   // ---------- avatars en pixel art (12 × 12) ----------
   const AV = {
@@ -145,10 +145,39 @@
       { id: 'n30', nom: 'Élite', r: { niv: 30 } }, { id: 'n50', nom: 'Maître', r: { niv: 50 } }, { id: 'n75', nom: 'Légende', r: { niv: 75 } }]
       .concat(SUCCES.map(s => ({ id: 's:' + s.id, nom: s.nom, r: { succes: s.id } }))),
   };
-  const DEF = { avatar: 'recrue', cadre: 'aucun', fond: 'nuit', titre: 'nouveau' };
+  // thèmes du site : couleurs d'accent (a1 → a2 → a4 = dégradé des boutons), a3 secondaire, bg = fond teinté (facultatif)
+  const THEMES = [
+    { id: 'walax', nom: 'Walax', c: ['#ff8a1f', '#ff3d6e', '#7c5cff', '#b44dff'], desc: 'Le thème d\'origine.' },
+    { id: 'ocean', nom: 'Océan', c: ['#38e6ff', '#2f8bff', '#4fa3ff', '#6b5cff'], r: { niv: 3 }, desc: 'Bleu profond et cyan.' },
+    { id: 'braise', nom: 'Braise', c: ['#ffb020', '#ff4a1f', '#ff6a3a', '#d4142a'], r: { niv: 6 }, desc: 'Orange brûlant.' },
+    { id: 'minuit', nom: 'Minuit', c: ['#6f8bff', '#7c5cff', '#5a7cff', '#c04dff'], bg: ['#05061a', '#0b0d24', '#11142e', '#181c3a'], r: { niv: 10 }, desc: 'Nuit bleutée.' },
+    { id: 'sakura', nom: 'Sakura', c: ['#ffb3d1', '#ff6fae', '#ff8fc4', '#c58bff'], r: { prix: 300 }, desc: 'Rose cerisier.' },
+    { id: 'glace', nom: 'Glace', c: ['#e8fbff', '#7fe0ff', '#9fd8ff', '#5aa8ff'], bg: ['#050b12', '#0a141e', '#0f1b28', '#152433'], r: { prix: 300 }, desc: 'Froid et lumineux.' },
+    { id: 'neon', nom: 'Néon', c: ['#00f0ff', '#ff2bd6', '#00f0ff', '#8a2bff'], bg: ['#06030f', '#0d0819', '#140c24', '#1c1230'], r: { prix: 600 }, desc: 'Cyan et magenta électriques.' },
+    { id: 'vampire', nom: 'Vampire', c: ['#ff6a6a', '#d0102e', '#ff2a3a', '#6a0a2e'], bg: ['#0b0406', '#14080b', '#1d0d12', '#261218'], r: { prix: 800 }, desc: 'Rouge sang sur noir.' },
+    { id: 'aurore', nom: 'Aurore', c: ['#5ff2c2', '#2fd0ff', '#5ff2c2', '#b06bff'], bg: ['#03100f', '#071a1a', '#0c2324', '#112d2f'], r: { prix: 1000 }, desc: 'Lumières du Nord.' },
+    { id: 'toxique', nom: 'Toxique', c: ['#d4ff4a', '#3ee08a', '#7cff6a', '#12b886'], r: { succes: 'v_r30' }, desc: 'Vert radioactif.' },
+    { id: 'matrice', nom: 'Matrice', c: ['#c6ff8a', '#3eff6a', '#3eff6a', '#00a63a'], bg: ['#020803', '#061208', '#0a1a0d', '#0f2412'], r: { succes: 'v_k10000' }, desc: 'Code vert sur noir.' },
+    { id: 'royal', nom: 'Or royal', c: ['#ffe28a', '#ffc23a', '#ffd25a', '#d48a10'], bg: ['#0a0804', '#141008', '#1c170c', '#251e10'], r: { niv: 30 }, desc: 'Or massif.' },
+    { id: 'legende', nom: 'Légende', c: ['#ffcf3a', '#ff3d6e', '#38e6ff', '#b44dff'], r: { niv: 50 }, desc: 'Pour les plus grands.' },
+  ];
+  COSM.theme = THEMES;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+  function appliquer(id) {
+    const t = THEMES.find(x => x.id === id) || THEMES[0], r = document.documentElement.style;
+    const [a1, a2, a3, a4] = t.c;
+    r.setProperty('--a1', a1); r.setProperty('--a2', a2); r.setProperty('--a3', a3); r.setProperty('--a4', a4);
+    r.setProperty('--a1rgb', rgb(a1)); r.setProperty('--a2rgb', rgb(a2)); r.setProperty('--a4rgb', rgb(a4));
+    for (const [i, k] of ['--bg', '--bg2', '--s1', '--s2'].entries()) t.bg ? r.setProperty(k, t.bg[i]) : r.removeProperty(k);
+    document.documentElement.dataset.theme = t.id;
+  }
+  // jetons Walax : 1 par minute de jeu + 25 par succès, moins les achats (même calcul que le serveur)
+  const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
+  const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc83a" stroke="#a8700f" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff2b8" stroke-width="1.2" opacity=".8"/><path d="M7.5 9l1.6 6 2-4.5 1.8 4.5L14.6 9" fill="none" stroke="#8a5a08" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(.9 0)"/></svg>';
+  const DEF = { avatar: 'recrue', cadre: 'aucun', fond: 'nuit', titre: 'nouveau', theme: 'walax' };
   const item = (k, id) => COSM[k].find(x => x.id === id);
-  const debloque = (it, st) => !it.r || (it.r.niv ? st.niv >= it.r.niv : !!st.data.succes[it.r.succes]);
-  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : 'Succès : ' + (SX[it.r.succes] || {}).nom;
+  const debloque = (it, st) => !it.r || (it.r.niv ? st.niv >= it.r.niv : it.r.prix ? !!st.data.boutique[it.id] : !!st.data.succes[it.r.succes]);
+  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? it.r.prix + ' jetons' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
   const choix = (k, st) => { const it = item(k, st.data.cosm[k]); return it && debloque(it, st) ? it.id : DEF[k]; };
 
   // ---------- niveau ----------
@@ -177,7 +206,8 @@
 
   // ---------- synchronisation (une requête à l'ouverture du portail) ----------
   const P = { st: etat(rd(CACHE, {}).data || rd(LOC, vide())), extra: {}, pret: false, ecoute: [] };
-  const notifier = () => P.ecoute.forEach(f => { try { f(P.st); } catch (e) { } });
+  appliquer(choix('theme', P.st));
+  const notifier = () => { appliquer(choix('theme', P.st)); P.ecoute.forEach(f => { try { f(P.st); } catch (e) { } }); };
   async function api(path, body) {
     const s = sess(), hd = { 'Content-Type': 'application/json' }; if (s.jeton) hd.Authorization = 'Bearer ' + s.jeton;
     const r = await fetch(API + path, { method: body ? 'POST' : 'GET', headers: hd, body: body ? JSON.stringify(body) : undefined });
@@ -198,8 +228,8 @@
       const pre = etat(Object.assign({}, base, { mes: Object.assign({}, base.mes), abs: Object.assign({}, base.abs, abs) }));
       const neuf = nouveaux(pre, contexte(pre, P.extra)).concat(succesLoc);
       const cosm = Object.keys(base.cosm).length ? opts.cosm : Object.assign({}, loc.cosm, opts.cosm || {});
-      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined }); }
-      catch (e) { if (e.status === 401) { try { localStorage.removeItem(KEY); } catch (_) { } window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: null })); } P.pret = true; notifier(); return P.st; }
+      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined, acheter: opts.acheter }); }
+      catch (e) { if (opts.acheter && e.status !== 401) { P.pret = true; throw e; } if (e.status === 401) { try { localStorage.removeItem(KEY); } catch (_) { } window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: null })); } P.pret = true; notifier(); return P.st; }
       try { localStorage.removeItem(ATT); localStorage.removeItem(SATT); localStorage.removeItem(LOC); } catch (e) { }
       P.extra = { achats: d.achats, cree: d.cree }; data = norm(d.data);
       // un succès débloqué par cette réponse (ex. achat) : on le renvoie la prochaine fois, il s'affiche déjà
@@ -269,10 +299,10 @@
     const parJeu = j => SUCCES.filter(s => s.jeu === j);
     const fait = s => !!st.data.succes[s.id];
     const suivants = [];
-    for (const k of ['avatar', 'cadre', 'fond', 'titre']) for (const it of COSM[k]) if (it.r && it.r.niv && it.r.niv > st.niv) suivants.push([k, it]);
+    for (const k of ['avatar', 'cadre', 'fond', 'titre', 'theme']) for (const it of COSM[k]) if (it.r && it.r.niv && it.r.niv > st.niv) suivants.push([k, it]);
     suivants.sort((a, b) => a[1].r.niv - b[1].r.niv);
-    const apercu = (k, it) => k === 'avatar' ? `<span class="pfav sm2">${avatar(it.id)}</span>` : k === 'cadre' ? `<span class="pfav sm2 fr-${it.id}">${avatar(choix('avatar', st))}</span>` : k === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : `<span class="ttmini">${esc(it.nom)}</span>`;
-    const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre' };
+    const apercu = (k, it) => k === 'avatar' ? `<span class="pfav sm2">${avatar(it.id)}</span>` : k === 'cadre' ? `<span class="pfav sm2 fr-${it.id}">${avatar(choix('avatar', st))}</span>` : k === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : k === 'theme' ? thMini(it) : `<span class="ttmini">${esc(it.nom)}</span>`;
+    const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre', theme: 'Thème du site' };
     const filtre = o.filtre || 'tous';
     const carte = s => { const ok = fait(s), v = ctx && !ok ? s.v(ctx) || 0 : 0; return `<div class="sc ${ok ? 'ok' : ''} t${s.t}">${medaille(s, ok)}<div class="scb"><small>${esc(NOMS[s.jeu])} · ${TIER[s.t][0]}</small><b>${esc(s.nom)}</b><p>${esc(s.desc)}</p>
       ${ok ? `<span class="scd">${I.chk} Débloqué le ${new Date(st.data.succes[s.id]).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span>` : ctx ? `<div class="scp"><i style="width:${pct(v, s.but)}%"></i></div><span class="scv">${prog(s, ctx)}</span>` : '<span class="scv">Pas encore débloqué</span>'}</div><em>+${TIER[s.t][2]} XP</em></div>`; };
@@ -280,7 +310,7 @@
       <section class="pfh fd-${fd}" style="${fondStyle(fd)}"><div class="pfhin wrap">
         ${cadre(st, 'big')}
         <div class="pfid">${titre ? `<span class="pftt">${esc(titre)}</span>` : ''}<h1>${esc(nom || 'Joueur invité')}</h1>
-          <div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div><small>${st.niv >= 100 ? 'Niveau maximum' : `${nb(st.xp - st.bas)} / ${nb(st.haut - st.bas)} XP pour le niveau ${st.niv + 1}`}</small></div></div>
+          <div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div><small>${st.niv >= 100 ? 'Niveau maximum' : `${nb(st.xp - st.bas)} / ${nb(st.haut - st.bas)} XP pour le niveau ${st.niv + 1}`}</small>${moi ? `<button class="pfcoin" data-pf="themes" title="Dépense tes jetons dans la boutique de thèmes">${COIN}<b>${nb(jetons(st))}</b> jetons</button>` : ''}</div></div>
         <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Personnaliser</button>` : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
       </div></section>
       <div class="wrap pfbody">
@@ -301,23 +331,23 @@
       </div></div>`;
     view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { o.filtre = b.dataset.f; const y = scrollY; page(view, o).then(() => scrollTo(0, y)); });
     view.querySelectorAll('[data-jeu]').forEach(a => a.onclick = e => { e.preventDefault(); o.go && o.go({ jeu: a.dataset.jeu }); });
-    const act = { perso: () => personnaliser(view, o), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
+    const act = { themes: () => o.go && o.go({ boutique: 'themes' }), perso: () => personnaliser(view, o), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
       partage: async () => { const u = location.origin + '/?joueur=' + encodeURIComponent(nom); try { if (navigator.share) await navigator.share({ title: nom + ' sur Walax Games', url: u }); else { await navigator.clipboard.writeText(u); o.toast && o.toast('Lien du profil copié'); } } catch (e) { } } };
     view.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => act[b.dataset.pf]());
   }
 
   // fenêtre « Personnaliser » : aperçu en direct, éléments verrouillés avec leur condition
   function personnaliser(view, o) {
-    const st = P.st, sel = { avatar: choix('avatar', st), cadre: choix('cadre', st), fond: choix('fond', st), titre: choix('titre', st) };
+    const st = P.st, sel = { avatar: choix('avatar', st), cadre: choix('cadre', st), fond: choix('fond', st), titre: choix('titre', st), theme: choix('theme', st) }, th0 = sel.theme;
     let onglet = 'avatar';
-    const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre' };
+    const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre', theme: 'Thème' };
     const box = document.createElement('div'); box.className = 'pfm'; box.innerHTML = '<div class="pfmb" role="dialog" aria-label="Personnaliser mon profil"></div>'; document.body.appendChild(box);
-    const fermer = () => { box.remove(); removeEventListener('keydown', kd); }; const kd = e => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', kd);
+    let garde = false; const fermer = () => { if (!garde) appliquer(th0); box.remove(); removeEventListener('keydown', kd); }; const kd = e => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', kd);
     box.addEventListener('mousedown', e => { if (e.target === box) fermer(); });
     const dessiner = () => {
       const L = COSM[onglet], dispo = L.filter(it => debloque(it, st)).length;
       const tuile = it => { const ok = debloque(it, st), on = sel[onglet] === it.id;
-        const vis = onglet === 'avatar' ? `<span class="pfav md">${avatar(it.id)}</span>` : onglet === 'cadre' ? `<span class="pfav md fr-${it.id}">${avatar(sel.avatar)}</span>` : onglet === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : `<span class="ttmini">${esc(it.nom)}</span>`;
+        const vis = onglet === 'avatar' ? `<span class="pfav md">${avatar(it.id)}</span>` : onglet === 'cadre' ? `<span class="pfav md fr-${it.id}">${avatar(sel.avatar)}</span>` : onglet === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : onglet === 'theme' ? thMini(it) : `<span class="ttmini">${esc(it.nom)}</span>`;
         return `<button class="pft ${ok ? '' : 'lk'} ${on ? 'on' : ''} k-${onglet}" data-id="${esc(it.id)}" ${ok ? '' : 'aria-disabled="true"'}>${vis}${onglet !== 'titre' ? `<b>${esc(it.nom)}</b>` : ''}<small>${ok ? (on ? 'Équipé' : 'Débloqué') : `${I.lock} ${esc(condTxt(it))}`}</small></button>`; };
       const tt = (item('titre', sel.titre) || {}).nom;
       box.firstChild.innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>
@@ -327,13 +357,43 @@
         <div class="pfmf"><span>${dispo} / ${L.length} débloqués · Joue et réussis des succès pour en gagner d'autres</span><button class="btn ghost" data-x>Annuler</button><button class="btn pri" id="pf-ok">Enregistrer</button></div>`;
       box.querySelectorAll('[data-x]').forEach(b => b.onclick = fermer);
       box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { onglet = b.dataset.o; dessiner(); });
-      box.querySelectorAll('.pft').forEach(b => b.onclick = () => { if (b.classList.contains('lk')) { o.toast && o.toast('À débloquer : ' + condTxt(item(onglet, b.dataset.id))); return; } sel[onglet] = b.dataset.id; dessiner(); });
-      box.querySelector('#pf-ok').onclick = async e => { e.target.disabled = true; await sync({ cosm: Object.assign({}, sel) }); fermer(); o.toast && o.toast('Profil enregistré'); page(view, o); };
+      box.querySelectorAll('.pft').forEach(b => b.onclick = () => { if (b.classList.contains('lk')) { const it = item(onglet, b.dataset.id); if (it.r && it.r.prix) { fermer(); o.go && o.go({ boutique: 'themes' }); return; } o.toast && o.toast('À débloquer : ' + condTxt(it)); return; } sel[onglet] = b.dataset.id; if (onglet === 'theme') appliquer(sel.theme); dessiner(); });
+      box.querySelector('#pf-ok').onclick = async e => { e.target.disabled = true; garde = true; await sync({ cosm: Object.assign({}, sel) }); fermer(); o.toast && o.toast('Profil enregistré'); page(view, o); };
     };
     dessiner();
   }
 
+  const thMini = (t, cls = '') => `<span class="thmini ${cls}" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[1] : '#0d0f17'}"><i></i><i></i><i></i></span>`;
+  // page « Thèmes du site » de la boutique : gagnés (niveau, succès) ou achetés avec les jetons gagnés en jouant
+  function boutiqueThemes(el, o) {
+    const st = P.st, actuel = choix('theme', st), solde = jetons(st), connecte = !!sess().jeton;
+    let essai = null;
+    const carte = t => { const ok = debloque(t, st), on = actuel === t.id, prix = t.r && t.r.prix, peut = prix && !ok && solde >= prix;
+      return `<div class="thc ${on ? 'on' : ''} ${ok ? 'ok' : ''}" data-th="${t.id}" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[0] : '#07080d'};--ts:${t.bg ? t.bg[2] : '#12141f'}">
+        <div class="thp"><div class="thbar"><i></i><i></i><i></i></div><div class="thbody"><b></b><span></span><span class="s"></span><em>Jouer</em></div><div class="thside"><i></i><i></i></div></div>
+        <div class="thb"><div><b>${esc(t.nom)}</b><small>${esc(t.desc || '')}</small></div>
+        ${on ? `<span class="thst">${I.chk} Équipé</span>` : ok ? `<button class="btn pri sm" data-eq="${t.id}">Équiper</button>` : prix ? `<button class="btn ${peut ? 'pri' : 'ghost'} sm" data-buy="${t.id}" ${peut || !connecte ? '' : 'disabled'}>${COIN} ${nb(prix)}</button>` : `<span class="thst lk">${I.lock} ${esc(condTxt(t))}</span>`}</div>
+        <button class="thtry" data-try="${t.id}">${I.eye} Essayer</button></div>`; };
+    el.innerHTML = `<div class="thhead"><div class="thsolde">${COIN}<div><small>Tes jetons</small><b>${nb(solde)}</b></div></div>
+      <p>Tu gagnes <b>1 jeton par minute de jeu</b> et <b>25 jetons par succès</b>. Certains thèmes se débloquent aussi avec ton niveau ou un succès. Le thème change les couleurs de tout le site.${connecte ? '' : ' <b>Connecte-toi pour acheter un thème.</b>'}</p></div>
+      <div class="thg">${THEMES.map(carte).join('')}</div>`;
+    const remettre = () => { if (essai) { appliquer(actuel); essai = null; el.querySelectorAll('.thc.try').forEach(c => c.classList.remove('try')); } };
+    el.querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const id = b.dataset.try; if (essai === id) return remettre(); remettre(); essai = id; appliquer(id); b.closest('.thc').classList.add('try'); o.toast && o.toast('Aperçu du thème ' + (THEMES.find(t => t.id === id) || {}).nom + ' (reclique pour revenir)'); });
+    const fini = () => boutiqueThemes(el, o);
+    el.querySelectorAll('[data-eq]').forEach(b => b.onclick = async () => { b.disabled = true; essai = null; await sync({ cosm: { theme: b.dataset.eq }, silencieux: true }); o.toast && o.toast('Thème équipé'); fini(); });
+    el.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
+      if (!sess().jeton) { o.compte && o.compte('connexion'); return; }
+      const t = THEMES.find(x => x.id === b.dataset.buy); b.disabled = true;
+      try { await sync({ acheter: t.id, cosm: { theme: t.id }, silencieux: true }); essai = null; o.toast && o.toast('Thème ' + t.nom + ' débloqué et équipé'); }
+      catch (e) { o.toast && o.toast(e.message); b.disabled = false; return; }
+      fini();
+    });
+    // quitter la page annule l'aperçu
+    const obs = new MutationObserver(() => { if (!document.body.contains(el)) { obs.disconnect(); if (essai) appliquer(choix('theme', P.st)); } }); obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   const I = {
+    eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     chk: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>',
@@ -348,5 +408,5 @@
     bolt: '<svg viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg>',
   };
 
-  window.WalaxProfil = { sync, page, mini, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), AV, SUCCES, COSM };
+  window.WalaxProfil = { sync, page, mini, boutiqueThemes, jetons: () => jetons(P.st), COIN, appliquer, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), AV, SUCCES, COSM };
 })();
