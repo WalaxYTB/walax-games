@@ -18,3 +18,7 @@ a{color:#ff7a9a}.logo{display:flex;align-items:center;gap:10px;text-decoration:n
 .drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 20px;margin:24px 0;border-radius:18px;border:2px dashed rgba(255,255,255,.18);background:#12141f;text-align:center;cursor:pointer}.drop:hover{border-color:#ff6a8f}.drop b{font:800 19px Rubik}.drop small{color:#9097b0}.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .res{display:flex;flex-direction:column;gap:6px;padding:20px 22px;border-radius:16px;margin-bottom:10px}.res.ok{background:rgba(62,224,138,.1);border:1px solid rgba(62,224,138,.4)}.res.ko{background:rgba(255,80,100,.1);border:1px solid rgba(255,80,100,.4)}.res b{font:800 18px Rubik;color:#fff}.res span{color:#c9cde0}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.undo{height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:none;color:#fff;font:700 14px Rubik;cursor:pointer}
+.art h3{margin:28px 0 8px;font-size:19px}
+.art table.keys td:first-child{width:52%}.art table.keys td{font-size:15px}
+.art kbd{display:inline-block;min-width:26px;padding:3px 8px;border-radius:7px;font:700 13px Rubik,system-ui,sans-serif;text-align:center;color:#fff;background:linear-gradient(180deg,#2a2e42,#1c1f2e);border:1px solid rgba(255,255,255,.14);border-bottom-width:3px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+@media (max-width:600px){.art table.keys th:nth-child(3),.art table.keys td:nth-child(3){display:none}.art table.keys td:first-child{width:auto}}
