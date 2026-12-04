@@ -295,3 +295,45 @@ body.playing .gh .bg{display:none}
    Sur certaines cartes NVIDIA récentes, une vidéo en superposition qui s'arrête ou disparaît fige l'affichage
    jusqu'à un Alt+Tab. Une opacité à peine inférieure à 1 garde la vidéo dans le rendu normal de la page. */
 video{opacity:.999}
+
+/* =================== v4 : 3D et animations =================== */
+.bg3d{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1.4s ease;pointer-events:none}
+.bg3d.on{opacity:1}
+.h3:has(.bg3d.on) .h3bg{opacity:.35}
+.h3::after{content:'';position:absolute;left:0;right:0;bottom:0;height:160px;z-index:0;background:linear-gradient(180deg,transparent,var(--bg));pointer-events:none}
+.h3{padding:140px 0 110px;min-height:min(820px,100vh)}
+.h3in{z-index:2}
+/* entrée du texte */
+@keyframes upIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.h3t>*{animation:upIn .9s cubic-bezier(.2,.8,.2,1) both}
+.h3t>*:nth-child(1){animation-delay:.05s}.h3t>*:nth-child(2){animation-delay:.15s}.h3t>*:nth-child(3){animation-delay:.25s}.h3t>*:nth-child(4){animation-delay:.35s}.h3t>*:nth-child(5){animation-delay:.45s}.h3t>*:nth-child(6){animation-delay:.55s}
+/* titre : dégradé qui brille */
+.h3 h1{background:linear-gradient(100deg,#fff 0%,#fff 35%,#ffd0a8 45%,#ff7aa8 52%,#c9a8ff 58%,#fff 68%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:upIn .9s cubic-bezier(.2,.8,.2,1) .15s both,shine 6s ease-in-out 1.2s infinite;filter:drop-shadow(0 6px 30px rgba(255,61,110,.25))}
+@keyframes shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+/* fenêtre de jeu : flotte doucement + 3D */
+@keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.h3win{animation:upIn 1s cubic-bezier(.2,.8,.2,1) .3s both,floaty 6s ease-in-out 1.4s infinite;transform-style:preserve-3d;will-change:transform}
+.h3win.tilt{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.h3win:hover{animation-play-state:running,paused}
+/* bouton principal : reflet qui passe */
+.btn.pri{position:relative;overflow:hidden}
+.btn.pri::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:sweep 4.5s ease-in-out 2s infinite}
+@keyframes sweep{0%{left:-60%}30%,100%{left:130%}}
+/* cartes : inclinaison 3D + reflet qui suit la souris */
+.card.tilt{transform-style:preserve-3d;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s;will-change:transform}
+.card.tilt .thumb::before{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 55%)}
+.card.tilt:hover .thumb::before{opacity:1}
+.card.tilt:hover{box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 1.5px var(--c),0 0 50px -12px var(--c)}
+/* étapes : numéros qui s'animent */
+.step{transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s}
+.step:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.16);background:#151827}
+.step .n{box-shadow:0 8px 22px rgba(255,61,110,.35);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.step:hover .n{transform:rotate(-8deg) scale(1.08)}
+/* titres de section : soulignement en dégradé */
+.sh h2{position:relative}
+.sh h2::after{content:'';position:absolute;left:0;bottom:-8px;width:46px;height:3px;border-radius:3px;background:var(--grad)}
+/* fond général : halos de couleur qui bougent lentement */
+body::before{content:'';position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 15% 30%,rgba(255,61,110,.07),transparent 40%),radial-gradient(circle at 85% 70%,rgba(123,77,255,.08),transparent 42%);animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(4%,-3%) rotate(6deg)}}
+@media (max-width:1000px){.h3{padding:110px 0 70px;min-height:0}}
+@media (prefers-reduced-motion:reduce){.h3 h1{animation:none}.h3win{animation:none}body::before{animation:none}}

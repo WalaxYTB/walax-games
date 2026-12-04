@@ -42,3 +42,6 @@ Avant de publier une mise à jour d'un jeu, faire un `git pull` et partir de la 
 
 ## Forfait gratuit Cloudflare (100 000 requêtes Worker par jour)
 Les fichiers des jeux sont gratuits et illimités ; seules comptent les routes `/api/*` et les pages listées dans `run_worker_first`. Ne pas ajouter d'appels réguliers au serveur (minuteries, vérification à chaque focus) : `walax-achats.js` ne vérifie les achats qu'au lancement du jeu et au retour d'un paiement, et garde les offres en cache 30 minutes.
+
+## Accueil 3D
+`site/portail/scene3d.js` (module, Three.js copié dans `site/portail/vendor/`) dessine le terrain de blocs animé derrière le haut de l'accueil. Il se coupe tout seul si le navigateur n'utilise pas la carte graphique, se met en pause hors de l'écran, et baisse sa résolution si l'ordi rame. Ne pas ajouter d'effet `backdrop-filter` (flou transparent) : ça figeait Chrome sur certaines cartes NVIDIA.

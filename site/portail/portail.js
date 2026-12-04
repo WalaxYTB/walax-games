@@ -170,7 +170,22 @@
   const card = g => `<article class="card rv ${isSoon(g) ? 'soon' : 'live'}" style="--c:${g.couleur}" data-id="${g.id}" tabindex="0"><div class="thumb">${badges(g)}${media(g)}${isSoon(g) ? '' : `<span class="cplay">${I.play} Jouer</span>`}</div>
     <div class="ci"><div class="t"><b>${esc(g.titre)}</b><span class="g">${esc(genreTxt(g))}</span></div><small>${esc(g.accroche)}</small>
     <div class="row"><span>${I.users} ${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</span><span>${isSoon(g) ? `${I.clock} Bientôt` : `<em class="live">Jouable</em>`}</span></div></div></article>`;
+  // ---------- inclinaison 3D au survol (souris seulement) ----------
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tilt(el, max = 10) {
+    if (!el || !fine) return;
+    let raf = 0, rx = 0, ry = 0;
+    el.classList.add('tilt');
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      rx = (.5 - y) * max; ry = (x - .5) * max;
+      el.style.setProperty('--mx', (x * 100) + '%'); el.style.setProperty('--my', (y * 100) + '%');
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-6px)`; });
+    });
+    el.addEventListener('pointerleave', () => { cancelAnimationFrame(raf); raf = 0; el.style.transform = ''; });
+  }
   function bindCards(root) {
+    $$('.card', root).forEach(c => tilt(c, 9));
     $$('.card[data-id]', root).forEach(c => {
       c.onclick = () => go({ jeu: c.dataset.id }); c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
       const v = $('video', c); if (!v) return;
@@ -251,6 +266,9 @@
     $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
+    const h3 = $('.h3'); const go3d = () => window.Walax3D && h3 && h3.isConnected && window.Walax3D.mount(h3);
+    if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
+    tilt($('.h3win'), 6);
   }
 
   // ---------- catégorie ----------
@@ -329,7 +347,7 @@
     f.remove();
   }
   function route(play) {
-    stopGame();
+    stopGame(); if (window.Walax3D) window.Walax3D.unmount();
     const p = new URLSearchParams(location.search); const id = p.get('jeu'), cat = p.get('cat');
     if (p.get('reinit')) { const t = p.get('reinit'); history.replaceState(null, '', location.pathname); setTimeout(() => resetModal(t), 50); }
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
