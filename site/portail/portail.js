@@ -132,6 +132,12 @@
   }
   $('#accbtn').onclick = () => S.jeton && WP() ? go({ profil: 1 }) : accountModal();
   $('#f-acc').onclick = e => { e.preventDefault(); WP() ? go({ profil: 1 }) : accountModal(); };
+  const casierOpts = { go, toast, compte: m => accountModal(m) };
+  function casierPage(onglet) {
+    renderNav('casier'); setMeta('Ton casier Walax Games : avatars, cadres, bannières, titres et thèmes du site à débloquer.'); scrollTo(0, 0);
+    if (onglet && ['avatar', 'cadre', 'fond', 'titre', 'theme'].includes(onglet)) { casierOpts.etatCasier = null; casierOpts.onglet = onglet; }
+    const v = $('#view'); WP().casier(v, casierOpts); if (!WP().pret()) WP().sync({ silencieux: true }).then(() => { if (new URLSearchParams(location.search).has('casier')) WP().casier(v, casierOpts); });
+  }
   function profilPage(nom) {
     renderNav('profil'); setMeta(nom ? 'Profil de ' + nom + ' sur Walax Games : niveau, succès et jeux.' : 'Ton profil Walax Games : avatar, niveau et succès.');
     scrollTo(0, 0);
@@ -238,8 +244,8 @@
   // ---------- navigation ----------
   function renderNav(active) {
     const live = JEUX.filter(g => !isSoon(g));
-    $('#nav').innerHTML = `<button data-n="home" class="${active === 'home' ? 'on' : ''}">Accueil</button>` + live.map(g => `<button data-n="${g.id}" class="${active === g.id ? 'on' : ''}">Jouer à ${esc(g.titre)}</button>`).join('') + `<button data-n="boutique" class="${active === 'boutique' ? 'on' : ''}">Boutique</button>` + (JEUX.some(isSoon) ? `<button data-n="bientot">Bientôt</button>` : '');
-    $$('#nav button').forEach(b => b.onclick = () => { const n = b.dataset.n; if (n === 'home') go({}); else if (n === 'boutique') go({ boutique: 'voxide' }); else if (n === 'bientot') { if (!$('#bientot')) { history.pushState(null, '', './#bientot'); route(); } else $('#bientot').scrollIntoView({ behavior: 'smooth' }); } else go({ jeu: n }); });
+    $('#nav').innerHTML = `<button data-n="home" class="${active === 'home' ? 'on' : ''}">Accueil</button>` + live.map(g => `<button data-n="${g.id}" class="${active === g.id ? 'on' : ''}">Jouer à ${esc(g.titre)}</button>`).join('') + `<button data-n="boutique" class="${active === 'boutique' ? 'on' : ''}">Boutique</button>` + (WP() ? `<button data-n="casier" class="navcz ${active === 'casier' ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.4"/><circle cx="12" cy="7.8" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/><path d="M12 20.5c-1.5 0-2-1.2-1.3-2.3.8-1.2.2-2.7-1.3-2.7H8"/></svg>Casier</button>` : '') + (JEUX.some(isSoon) ? `<button data-n="bientot">Bientôt</button>` : '');
+    $$('#nav button').forEach(b => b.onclick = () => { const n = b.dataset.n; if (n === 'home') go({}); else if (n === 'boutique') go({ boutique: 'voxide' }); else if (n === 'casier') go({ casier: 1 }); else if (n === 'bientot') { if (!$('#bientot')) { history.pushState(null, '', './#bientot'); route(); } else $('#bientot').scrollIntoView({ behavior: 'smooth' }); } else go({ jeu: n }); });
   }
   addEventListener('scroll', () => $('#top').classList.toggle('solid', scrollY > 30), { passive: true });
 
@@ -510,10 +516,10 @@
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine', 'playing');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
-    if (g) gamePage(g, play); else if (WP() && (p.has('profil') || p.get('joueur'))) profilPage(p.get('joueur')); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
+    if (g) gamePage(g, play); else if (WP() && p.has('casier')) casierPage(p.get('casier')); else if (WP() && (p.has('profil') || p.get('joueur'))) profilPage(p.get('joueur')); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
   }
-  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : o.profil ? '?profil' : o.joueur ? '?joueur=' + encodeURIComponent(o.joueur) : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : o.casier ? '?casier' + (typeof o.casier === 'string' ? '=' + o.casier : '') : o.profil ? '?profil' : o.joueur ? '?joueur=' + encodeURIComponent(o.joueur) : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
   window.WalaxGo = go;
   addEventListener('popstate', () => route());
   $$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.nav ? { cat: a.dataset.nav } : {}); }));

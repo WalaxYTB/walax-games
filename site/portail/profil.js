@@ -13,92 +13,19 @@
   const vide = () => ({ cosm: {}, mes: {}, abs: {}, succes: {}, boutique: {} });
   const norm = d => { d = d && typeof d === 'object' ? d : {}; for (const k of ['cosm', 'mes', 'abs', 'succes', 'boutique']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; };
 
-  // ---------- avatars en pixel art (12 × 12) ----------
-  const AV = {
-    recrue: { nom: 'Recrue', bg: ['#2b3a22', '#141a10'], pal: { g: '#6b8c43', G: '#465f2b', s: '#f0c19a', k: '#1d1d2b', m: '#b5654f', o: '#56703a', y: '#ffcc40' },
-      px: ['............', '...gggggg...', '..ggGggggg..', '.gggggggggg.', '.GGGGGGGGGG.', '..ssssssss..', '..skksskks..', '..ssssssss..', '..sssmmsss..', '...ssssss...', '..oooooooo..', '.oooooyoooo.'] },
-    robot: { nom: 'Robot', bg: ['#173247', '#0b1622'], pal: { y: '#ffb340', n: '#6c7688', M: '#c9d1dc', c: '#38e6ff', k: '#2a2f3a', N: '#4a5263' },
-      px: ['.....yy.....', '.....nn.....', '..nnnnnnnn..', '.nMMMMMMMMn.', '.nMccMMccMn.', '.nMccMMccMn.', '.nMMMMMMMMn.', '.nMkkkkkkMn.', '.nMMMMMMMMn.', '..nnnnnnnn..', '...nnnnnn...', '.NNNNNNNNNN.'] },
-    alien: { nom: 'Alien', bg: ['#2a1a4a', '#120a22'], pal: { a: '#8be06a', A: '#5fae48', k: '#101418', w: '#ffffff', p: '#6b4fd8' },
-      px: ['............', '....aaaa....', '..aaaaaaaa..', '.aaaaaaaaaa.', '.akwkaakwka.', '.akkkaakkka.', '.aakkaakkaa.', '..aaaaaaaa..', '...aaAAaa...', '....aaaa....', '...pppppp...', '..pppppppp..'] },
-    renard: { nom: 'Renard', bg: ['#4a2a12', '#1e1008'], pal: { o: '#f07a2a', p: '#7a3210', k: '#1b1b22', w: '#fff4e6' },
-      px: ['.o........o.', '.oo......oo.', '.opo....opo.', '.oooooooooo.', 'oooooooooooo', 'ookkooookkoo', 'oooooooooooo', '.wwwoooowww.', '..wwwkkwww..', '...wwwwww...', '....wwww....', '............'] },
-    chat: { nom: 'Chat', bg: ['#2a2f3f', '#12141c'], pal: { g: '#8a8f9e', p: '#ff8fb0', y: '#b8f05a', k: '#111111', w: '#e8e8ee' },
-      px: ['.g........g.', '.gg......gg.', '.gpg....gpg.', '.gggggggggg.', 'gggggggggggg', 'ggyyggggyygg', 'ggykggggkygg', 'gggggppggggg', 'gggggggggggg', '.gggwwwwggg.', '..gggggggg..', '............'] },
-    slime: { nom: 'Slime', bg: ['#123a2a', '#071a12'], pal: { s: '#45d98a', S: '#2a9c5e', k: '#0f2a1c', w: '#c8ffe0' },
-      px: ['............', '............', '............', '.....ss.....', '....ssss....', '...swssss...', '..swwsssss..', '.sskksskkss.', '.sskksskkss.', '.ssssskssss.', 'ssssssssssss', '.SSSSSSSSSS.'] },
-    hibou: { nom: 'Hibou', bg: ['#3a2a1a', '#18110a'], pal: { b: '#8a5a34', w: '#f3ead8', y: '#ffcf3a', k: '#111111', o: '#f39c2a', c: '#d9b48a', B: '#a87b52' },
-      px: ['.b........b.', '.bb......bb.', '.bbbbbbbbbb.', 'bwwwwbbwwwwb', 'bwyywbbwyywb', 'bwykwbbwkywb', 'bbwwwoowwwbb', 'bbbbbobbbbbb', '.bbcBcBcbbb.', '.bbccccccbb.', '..bbbbbbbb..', '...oo..oo...'] },
-    viking: { nom: 'Viking', bg: ['#3a2418', '#170e08'], pal: { w: '#efe4cc', h: '#8b919c', H: '#c3c9d2', s: '#f0c19a', k: '#1d1d2b', b: '#d9842c', r: '#8a3030' },
-      px: ['w..........w', 'w..hhhhhh..w', 'ww.hHhhhh.ww', '.whhhhhhhhw.', '..hhhhhhhh..', '..ssssssss..', '..skksskks..', '..bssssssb..', '..bbbssbbb..', '..bbbbbbbb..', '.rrbbbbbbrr.', 'rrrrbbbbrrrr'] },
-    ninja: { nom: 'Ninja', bg: ['#3a1414', '#160808'], pal: { n: '#23232f', N: '#34344a', r: '#e0413e', s: '#f0c19a', k: '#111111' },
-      px: ['............', '...nnnnnn...', '..nnnnnnnn..', '.rrrrrrrrrrr', '..nnnnnnnn.r', '..ssssssss..', '..skksskks..', '..nnnnnnnn..', '..nnnnnnnn..', '...nnnnnn...', '..NNNNNNNN..', '.NNNNNNNNNN.'] },
-    fantome: { nom: 'Fantôme', bg: ['#1c2350', '#0a0d22'], pal: { w: '#e6ecff', k: '#2a2f55', b: '#ff8fb0' },
-      px: ['............', '....wwww....', '..wwwwwwww..', '.wwwwwwwwww.', '.wwkkwwkkww.', '.wwkkwwkkww.', '.wbwwwwwwbw.', '.wwwwkkwwww.', '.wwwwkkwwww.', '.wwwwwwwwww.', '.wwwwwwwwww.', '.w.ww..ww.w.'] },
-    astronaute: { nom: 'Astronaute', bg: ['#0d1a3a', '#050a18'], pal: { w: '#e9edf2', W: '#b9c2cf', v: '#1b2a55', V: '#6fa8ff', r: '#e0413e', b: '#38a0ff' },
-      px: ['...wwwwww...', '..wwwwwwww..', '.wwwwwwwwww.', '.wvvvvvvvvw.', '.wvVVvvvvvw.', '.wvVvvvvvvw.', '.wvvvvvvvvw.', '.wwwwwwwwww.', '..WwwwwwwW..', '.wwwrwwbwww.', 'wwwwwwwwwwww', 'WwwwwwwwwwwW'] },
-    pirate: { nom: 'Pirate', bg: ['#16283a', '#08111a'], pal: { k: '#1b1b22', w: '#f0f0f0', s: '#e8b48a', b: '#3a2416', m: '#a0503c', r: '#c0392b' },
-      px: ['............', '..kkkkkkkk..', '.kkkkwkkkkk.', 'kkkkkkkkkkkk', '..ssssssss..', '..kkksskks..', '..ssssssss..', '..bssssssb..', '..bbbmmbbb..', '...bbbbbb...', '..rrwwwwrr..', '.rrrwrrwrrr.'] },
-    ours: { nom: 'Ours', bg: ['#2e1d10', '#120b05'], pal: { b: '#7a4b2a', m: '#d9a877', k: '#1b1108' },
-      px: ['.bb......bb.', 'bbbb....bbbb', 'bbbbbbbbbbbb', 'bbbbbbbbbbbb', 'bbkkbbbbkkbb', 'bbbbbbbbbbbb', 'bbbmmmmmmbbb', 'bbmmmkkmmmbb', 'bbmmmmmmmmbb', '.bbmmmmmmbb.', '..bbbbbbbb..', '............'] },
-    dragon: { nom: 'Dragon', bg: ['#3a0e0e', '#160404'], pal: { y: '#ffcf3a', r: '#c0392b', R: '#8e2a20', k: '#1b0b0b', w: '#ffffff', o: '#ff8a1f' },
-      px: ['y..........y', 'yy........yy', '.yrrrrrrrry.', 'rrrrrrrrrrrr', 'rryyrrrryyrr', 'rrykrrrrkyrr', 'rrrrrrrrrrrr', 'rRRRRRRRRRRr', 'rRwRRRRRRwRr', '.rrrkrrkrrr.', '..rrrrrrrr..', '...o.oo.o...'] },
-    couronne: { nom: 'Souverain', bg: ['#3a2a08', '#171003'], pal: { y: '#ffcf3a', Y: '#d49a20', r: '#e0413e', b: '#38a0ff', s: '#f0c19a', k: '#1d1d2b', m: '#b5654f', p: '#7a2bd9' },
-      px: ['y..y.yy.y..y', 'yy.yyyyyy.yy', 'yyyyyyyyyyyy', 'yrryybbyyrry', '.YYYYYYYYYY.', '..ssssssss..', '..skksskks..', '..ssssssss..', '..ssmmmmss..', '...ssssss...', '..pppppppp..', '.pppppyppppp'] },
-    zombie: { nom: 'Zombie', bg: ['#1d3a14', '#0a1806'], pal: { h: '#3a2c20', z: '#86b56b', Z: '#5d8a4a', r: '#ff4040', k: '#1b1b20', w: '#f4f1d0', t: '#4466a0', b: '#8e1f1f' },
-      px: ['............', '...hhhhhh...', '..hhhhhhhh..', '..hzzhhzzh..', '..zzzzzzzz..', '..zrrzzrrz..', '..zzzzzzzz..', '..zzzZZzzz..', '..zkwkwkkz..', '...zzzzzz...', '..tttttttt..', '.ttbtttttbt.'] },
-    crane: { nom: 'Crâne', bg: ['#2a0a14', '#100308'], pal: { w: '#ece8dc', W: '#bdb7a8', k: '#1b1b22', r: '#ff3b5c' },
-      px: ['............', '...wwwwww...', '..wwwwwwww..', '.wwwwwwwwww.', '.wkkkwwkkkw.', '.wkrkwwkrkw.', '.wwwwkkwwww.', '..wwwwwwww..', '...wkwkwkw..', '...WwWwWwW..', '............', '............'] },
-    chevalier: { nom: 'Chevalier', bg: ['#14203a', '#070b18'], pal: { r: '#e0413e', h: '#a8b0bc', H: '#e2e7ee', k: '#1b1b22', y: '#3355aa', b: '#ffcc40' },
-      px: ['.....rr.....', '....rrr.....', '...hhhhhh...', '..hHhhhhhh..', '.hhhhhhhhhh.', '.hkkkkkkkkh.', '.hhhhhhhhhh.', '.hhkhkhkhhh.', '.hhhhhhhhhh.', '..hhhhhhhh..', '.yyyyyyyyyy.', 'yyybyyyybyyy'] },
-    tireur: { nom: 'Tireur d\'élite', bg: ['#22301a', '#0d1408'], pal: { r: '#2d3a28', s: '#e0ae86', k: '#111111', K: '#3a3a3a', c: '#ff3b3b', m: '#a85a44', g: '#4a5a3a', G: '#33402a' },
-      px: ['............', '..rrrrrrr...', '.rrrrrrrrrr.', '.rrrrrrrrrrr', '..ssssssss..', '..KKKsskks..', '..KcKsssss..', '..KKKsssss..', '..sssmmsss..', '...ssssss...', '..gggggggg..', '.gggGggGggg.'] },
-    masque: { nom: 'Masque Oni', bg: ['#2a0e44', '#10051c'], pal: { w: '#f2efe6', r: '#6a2bd9', k: '#140a22', y: '#ffd84a' },
-      px: ['w..........w', 'ww........ww', '.wrrrrrrrrw.', '.rrrrrrrrrr.', 'rrkkrrrrkkrr', 'rrykrrrrkyrr', 'rrrrrrrrrrrr', 'rrrkkkkkkrrr', 'rrkwkwwkwkrr', '.rrkkkkkkrr.', '..rrrrrrrr..', '............'] },
-    cristal: { nom: 'Éclat', bg: ['#0a2a3a', '#041218'], pal: { c: '#7ff3ff', C: '#ffffff', d: '#1fb5d6', D: '#0f7fa0' },
-      px: ['............', '...cccccc...', '..cCcccccc..', '.cCccccccdc.', 'cccccccccddc', 'dddddddddddd', '.dcccccccdD.', '..dcccccdD..', '...dcccdD...', '....dcdD....', '.....dD.....', '............'] },
-  };
-  let UID = 0;
-  function avatar(id, cls = '') {
-    const a = AV[id] || AV.recrue, u = 'pa' + (++UID); let r = '';
-    a.px.forEach((row, y) => { for (let x = 0; x < 12;) { const ch = row[x]; if (ch === '.') { x++; continue; } let w = 1; while (x + w < 12 && row[x + w] === ch) w++; r += `<rect x="${x + 2}" y="${y + 3}" width="${w}" height="1.02" fill="${a.pal[ch] || '#f0f'}"/>`; x += w; } });
-    return `<svg class="pxav ${cls}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a.bg[0]}"/><stop offset="1" stop-color="${a.bg[1]}"/></linearGradient></defs><rect width="16" height="16" fill="url(#${u})"/><rect y="13" width="16" height="3" fill="#000" opacity=".18"/>${r}</svg>`;
+  const CAT = window.WalaxCatalogue, SUCCES = CAT.SUCCES, SX = CAT.SX, TIER = CAT.TIER, RAR = CAT.RAR;
+  // ---------- avatars : pixel art dessiné dans un petit canvas, gardé en image (rapide même pour des centaines) ----------
+  const imgCache = {};
+  function avatarURL(id) {
+    if (imgCache[id]) return imgCache[id];
+    const a = CAT.sprite(id), cv = document.createElement('canvas'); cv.width = cv.height = 32; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 32); g.addColorStop(0, a.bg[0]); g.addColorStop(1, a.bg[1]); x.fillStyle = g; x.fillRect(0, 0, 32, 32);
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 26, 32, 6);
+    a.px.forEach((row, y) => { for (let i = 0; i < 12; i++) { const ch = row[i]; if (ch === '.') continue; x.fillStyle = a.pal[ch] || '#f0f'; x.fillRect((i + 2) * 2, (y + 3) * 2, 2, 2); } });
+    return (imgCache[id] = cv.toDataURL());
   }
-
-  // ---------- jeux et succès ----------
+  function avatar(id, cls = '') { const a = CAT.sprite(id); return `<img class="pxav ${a.holo ? 'holo' : ''} ${cls}" src="${avatarURL(id)}" alt="" draggable="false">`; }
   const NOMS = { walax: 'Walax Games', voxide: 'VOXIDE', valhook: 'VALHOOK', concierge: 'Le Concierge', yeet: 'Yeet Express', signal13: 'SIGNAL 13' };
-  const TIER = { 1: ['Bronze', '#d38b4f', 100], 2: ['Argent', '#cbd5e1', 250], 3: ['Or', '#ffc83a', 500], 4: ['Épique', '#c77dff', 1000] };
-  const h = n => n * 3600;
-  // v : valeur actuelle (ctx) ; but : objectif. ic : dessin de la médaille.
-  const SUCCES = [
-    { id: 'w_compte', jeu: 'walax', nom: 'Bienvenue', desc: 'Crée ton compte Walax.', t: 1, ic: 'user', v: c => c.compte ? 1 : 0, but: 1 },
-    { id: 'w_look', jeu: 'walax', nom: 'Nouveau look', desc: 'Change ton avatar.', t: 1, ic: 'star', v: c => c.look ? 1 : 0, but: 1 },
-    { id: 'w_1h', jeu: 'walax', nom: 'Premiers pas', desc: 'Joue 1 heure au total.', t: 1, ic: 'time', v: c => c.temps, but: h(1), duree: 1 },
-    { id: 'w_5h', jeu: 'walax', nom: 'Habitué', desc: 'Joue 5 heures au total.', t: 2, ic: 'time', v: c => c.temps, but: h(5), duree: 1 },
-    { id: 'w_20h', jeu: 'walax', nom: 'Accro', desc: 'Joue 20 heures au total.', t: 3, ic: 'time', v: c => c.temps, but: h(20), duree: 1 },
-    { id: 'w_100h', jeu: 'walax', nom: 'Pilier de Walax', desc: 'Joue 100 heures au total.', t: 4, ic: 'time', v: c => c.temps, but: h(100), duree: 1 },
-    { id: 'w_2jeux', jeu: 'walax', nom: 'Explorateur', desc: 'Joue à 2 jeux Walax différents.', t: 2, ic: 'grid', v: c => c.nbJeux, but: 2 },
-    { id: 'w_achat', jeu: 'walax', nom: 'Soutien du studio', desc: 'Fais un achat dans un jeu Walax.', t: 2, ic: 'heart', v: c => c.achats ? 1 : 0, but: 1 },
-    { id: 'v_k100', jeu: 'voxide', nom: 'Premier sang', desc: 'Élimine 100 zombies.', t: 1, ic: 'skull', v: c => c.vx.kills, but: 100 },
-    { id: 'v_k1000', jeu: 'voxide', nom: 'Faucheur', desc: 'Élimine 1 000 zombies.', t: 2, ic: 'skull', v: c => c.vx.kills, but: 1000 },
-    { id: 'v_k10000', jeu: 'voxide', nom: 'Apocalypse', desc: 'Élimine 10 000 zombies.', t: 4, ic: 'skull', v: c => c.vx.kills, but: 10000 },
-    { id: 'v_r10', jeu: 'voxide', nom: 'Survivant', desc: 'Atteins la manche 10 en Zombies.', t: 1, ic: 'shield', v: c => c.vx.bestRound, but: 10 },
-    { id: 'v_r30', jeu: 'voxide', nom: 'Increvable', desc: 'Atteins la manche 30 en Zombies.', t: 2, ic: 'shield', v: c => c.vx.bestRound, but: 30 },
-    { id: 'v_r50', jeu: 'voxide', nom: 'Immortel', desc: 'Atteins la manche 50 en Zombies.', t: 4, ic: 'shield', v: c => c.vx.bestRound, but: 50 },
-    { id: 'v_boss', jeu: 'voxide', nom: 'Tueur de géants', desc: 'Bats 25 boss en Zombies.', t: 2, ic: 'horns', v: c => c.vx.bosses, but: 25 },
-    { id: 'v_h1000', jeu: 'voxide', nom: 'Œil de lynx', desc: 'Fais 1 000 tirs à la tête en Zombies.', t: 2, ic: 'target', v: c => c.vx.heads, but: 1000 },
-    { id: 'v_pk100', jeu: 'voxide', nom: 'Gâchette', desc: '100 éliminations en multijoueur.', t: 1, ic: 'target', v: c => c.vx.pvpKills, but: 100 },
-    { id: 'v_pk1000', jeu: 'voxide', nom: 'Machine de guerre', desc: '1 000 éliminations en multijoueur.', t: 3, ic: 'target', v: c => c.vx.pvpKills, but: 1000 },
-    { id: 'v_pw10', jeu: 'voxide', nom: 'Vainqueur', desc: 'Gagne 10 parties en multijoueur.', t: 1, ic: 'trophy', v: c => c.vx.pvpWins, but: 10 },
-    { id: 'v_pw50', jeu: 'voxide', nom: 'Conquérant', desc: 'Gagne 50 parties en multijoueur.', t: 3, ic: 'trophy', v: c => c.vx.pvpWins, but: 50 },
-    { id: 'v_serie', jeu: 'voxide', nom: 'Inarrêtable', desc: 'Fais une série de 25 éliminations.', t: 3, ic: 'bolt', v: c => c.vx.pvpBestStreak, but: 25 },
-    { id: 'v_rk', jeu: 'voxide', nom: 'Compétiteur', desc: 'Gagne 10 parties classées.', t: 2, ic: 'rank', v: c => c.vx.rankedWins, but: 10 },
-    { id: 'v_br1', jeu: 'voxide', nom: 'Dernier debout', desc: 'Gagne une partie de Battle Royale.', t: 2, ic: 'crown', v: c => c.vx.brWins, but: 1 },
-    { id: 'v_br10', jeu: 'voxide', nom: 'Roi de l\'île', desc: 'Gagne 10 parties de Battle Royale.', t: 4, ic: 'crown', v: c => c.vx.brWins, but: 10 },
-    { id: 'v_secret', jeu: 'voxide', nom: 'Fouineur', desc: 'Trouve 5 secrets en Zombies.', t: 2, ic: 'eye', v: c => c.vx.secrets, but: 5 },
-    { id: 'v_niv', jeu: 'voxide', nom: 'Vétéran de VOXIDE', desc: 'Atteins le niveau 50 en multijoueur.', t: 3, ic: 'star', v: c => c.vx.niv, but: 50 },
-  ];
-  const SX = Object.fromEntries(SUCCES.map(s => [s.id, s]));
   const IC = {
     user: '<circle cx="12" cy="9" r="3.6"/><path d="M5.5 19c1-3.6 3.5-5.2 6.5-5.2s5.5 1.6 6.5 5.2"/>',
     star: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
@@ -122,46 +49,8 @@
     return `<svg class="med ${ok ? 'ok' : 'off'} ${cls}" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l18 10.5v21L24 45 6 34.5v-21z" fill="${ok ? c : '#1c2030'}" opacity="${ok ? .22 : 1}"/><path d="M24 3l18 10.5v21L24 45 6 34.5v-21z" fill="none" stroke="${c}" stroke-width="2.5"/><path d="M24 9.5l12.5 7.2v14.6L24 38.5l-12.5-7.2V16.7z" fill="${ok ? c : '#262b3d'}" opacity="${ok ? .9 : 1}"/><g transform="translate(12 12)" fill="none" stroke="${ok ? '#14151f' : '#5a6078'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[ok ? s.ic : 'lock'] || IC.star}</g></svg>`;
   }
 
-  // ---------- cosmétiques et déblocages ----------
-  // r : condition { niv: n } ou { succes: id } ; sans r = offert
-  const COSM = {
-    avatar: [
-      ['recrue'], ['robot'], ['alien'], ['renard'], ['chat'], ['slime'],
-      ['hibou', { niv: 3 }], ['viking', { niv: 5 }], ['ninja', { niv: 8 }], ['fantome', { niv: 12 }], ['astronaute', { niv: 16 }], ['pirate', { niv: 20 }], ['ours', { niv: 25 }], ['dragon', { niv: 35 }], ['couronne', { niv: 50 }],
-      ['zombie', { succes: 'v_k1000' }], ['tireur', { succes: 'v_h1000' }], ['crane', { succes: 'v_r50' }], ['chevalier', { succes: 'v_pw50' }], ['masque', { succes: 'v_br10' }], ['cristal', { succes: 'w_achat' }],
-    ].map(([id, r]) => ({ id, nom: AV[id].nom, r })),
-    cadre: [
-      { id: 'aucun', nom: 'Simple' }, { id: 'bronze', nom: 'Bronze', r: { niv: 5 } }, { id: 'argent', nom: 'Argent', r: { niv: 10 } }, { id: 'or', nom: 'Or', r: { niv: 20 } },
-      { id: 'platine', nom: 'Platine', r: { niv: 30 } }, { id: 'diamant', nom: 'Diamant', r: { niv: 40 } }, { id: 'neon', nom: 'Néon', r: { niv: 50 } }, { id: 'legende', nom: 'Légende', r: { niv: 75 } },
-      { id: 'toxique', nom: 'Toxique', r: { succes: 'v_r30' } }, { id: 'carnage', nom: 'Carnage', r: { succes: 'v_pk1000' } }, { id: 'royal', nom: 'Royal', r: { succes: 'v_br1' } },
-    ],
-    fond: [
-      { id: 'nuit', nom: 'Nuit' }, { id: 'aurore', nom: 'Aurore', r: { niv: 3 } }, { id: 'braise', nom: 'Braise', r: { niv: 7 } }, { id: 'ocean', nom: 'Océan', r: { niv: 10 } },
-      { id: 'grille', nom: 'Grille néon', r: { niv: 15 } }, { id: 'galaxie', nom: 'Galaxie', r: { niv: 25 } }, { id: 'lingot', nom: 'Lingot', r: { niv: 40 } },
-      { id: 'voxide', nom: 'VOXIDE', r: { succes: 'v_k100' }, img: 'img/hero/voxide-a.jpg' }, { id: 'horde', nom: 'La horde', r: { succes: 'v_r30' }, img: 'img/hero/voxide-d.jpg' },
-      { id: 'arene', nom: 'Arène', r: { succes: 'v_rk' }, img: 'img/hero/voxide-c.jpg' }, { id: 'ile', nom: 'L\'île', r: { succes: 'v_br1' }, img: 'img/hero/voxide-b.jpg' },
-    ],
-    titre: [{ id: 'nouveau', nom: 'Nouveau joueur' }, { id: 'n5', nom: 'Apprenti', r: { niv: 5 } }, { id: 'n10', nom: 'Confirmé', r: { niv: 10 } }, { id: 'n20', nom: 'Vétéran', r: { niv: 20 } },
-      { id: 'n30', nom: 'Élite', r: { niv: 30 } }, { id: 'n50', nom: 'Maître', r: { niv: 50 } }, { id: 'n75', nom: 'Légende', r: { niv: 75 } }]
-      .concat(SUCCES.map(s => ({ id: 's:' + s.id, nom: s.nom, r: { succes: s.id } }))),
-  };
-  // thèmes du site : couleurs d'accent (a1 → a2 → a4 = dégradé des boutons), a3 secondaire, bg = fond teinté (facultatif)
-  const THEMES = [
-    { id: 'walax', nom: 'Walax', c: ['#ff8a1f', '#ff3d6e', '#7c5cff', '#b44dff'], desc: 'Le thème d\'origine.' },
-    { id: 'ocean', nom: 'Océan', c: ['#38e6ff', '#2f8bff', '#4fa3ff', '#6b5cff'], r: { niv: 3 }, desc: 'Bleu profond et cyan.' },
-    { id: 'braise', nom: 'Braise', c: ['#ffb020', '#ff4a1f', '#ff6a3a', '#d4142a'], r: { niv: 6 }, desc: 'Orange brûlant.' },
-    { id: 'minuit', nom: 'Minuit', c: ['#6f8bff', '#7c5cff', '#5a7cff', '#c04dff'], bg: ['#05061a', '#0b0d24', '#11142e', '#181c3a'], r: { niv: 10 }, desc: 'Nuit bleutée.' },
-    { id: 'sakura', nom: 'Sakura', c: ['#ffb3d1', '#ff6fae', '#ff8fc4', '#c58bff'], r: { prix: 300 }, desc: 'Rose cerisier.' },
-    { id: 'glace', nom: 'Glace', c: ['#e8fbff', '#7fe0ff', '#9fd8ff', '#5aa8ff'], bg: ['#050b12', '#0a141e', '#0f1b28', '#152433'], r: { prix: 300 }, desc: 'Froid et lumineux.' },
-    { id: 'neon', nom: 'Néon', c: ['#00f0ff', '#ff2bd6', '#00f0ff', '#8a2bff'], bg: ['#06030f', '#0d0819', '#140c24', '#1c1230'], r: { prix: 600 }, desc: 'Cyan et magenta électriques.' },
-    { id: 'vampire', nom: 'Vampire', c: ['#ff6a6a', '#d0102e', '#ff2a3a', '#6a0a2e'], bg: ['#0b0406', '#14080b', '#1d0d12', '#261218'], r: { prix: 800 }, desc: 'Rouge sang sur noir.' },
-    { id: 'aurore', nom: 'Aurore', c: ['#5ff2c2', '#2fd0ff', '#5ff2c2', '#b06bff'], bg: ['#03100f', '#071a1a', '#0c2324', '#112d2f'], r: { prix: 1000 }, desc: 'Lumières du Nord.' },
-    { id: 'toxique', nom: 'Toxique', c: ['#d4ff4a', '#3ee08a', '#7cff6a', '#12b886'], r: { succes: 'v_r30' }, desc: 'Vert radioactif.' },
-    { id: 'matrice', nom: 'Matrice', c: ['#c6ff8a', '#3eff6a', '#3eff6a', '#00a63a'], bg: ['#020803', '#061208', '#0a1a0d', '#0f2412'], r: { succes: 'v_k10000' }, desc: 'Code vert sur noir.' },
-    { id: 'royal', nom: 'Or royal', c: ['#ffe28a', '#ffc23a', '#ffd25a', '#d48a10'], bg: ['#0a0804', '#141008', '#1c170c', '#251e10'], r: { niv: 30 }, desc: 'Or massif.' },
-    { id: 'legende', nom: 'Légende', c: ['#ffcf3a', '#ff3d6e', '#38e6ff', '#b44dff'], r: { niv: 50 }, desc: 'Pour les plus grands.' },
-  ];
-  COSM.theme = THEMES;
+  // ---------- objets (catalogue partagé avec le serveur) ----------
+  const LIST = CAT.LISTES, THEMES = LIST.theme;
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
   function appliquer(id) {
     const t = THEMES.find(x => x.id === id) || THEMES[0], r = document.documentElement.style;
@@ -175,9 +64,10 @@
   const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
   const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc83a" stroke="#a8700f" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff2b8" stroke-width="1.2" opacity=".8"/><path d="M7.5 9l1.6 6 2-4.5 1.8 4.5L14.6 9" fill="none" stroke="#8a5a08" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(.9 0)"/></svg>';
   const DEF = { avatar: 'recrue', cadre: 'aucun', fond: 'nuit', titre: 'nouveau', theme: 'walax' };
-  const item = (k, id) => COSM[k].find(x => x.id === id);
-  const debloque = (it, st) => !it.r || (it.r.niv ? st.niv >= it.r.niv : it.r.prix ? !!st.data.boutique[it.id] : !!st.data.succes[it.r.succes]);
-  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? it.r.prix + ' jetons' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
+  const item = (k, id) => CAT.get(k, id);
+  const achete = (it, st) => !!(st.data.boutique[it.k + ':' + it.id] || (it.k === 'theme' && st.data.boutique[it.id]));
+  const debloque = (it, st) => !it.r || achete(it, st) || (it.r.niv ? st.niv >= it.r.niv : it.r.succes ? !!st.data.succes[it.r.succes] : false);
+  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? nb(it.r.prix) + ' jetons' : it.r.premium ? 'Premium' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
   const choix = (k, st) => { const it = item(k, st.data.cosm[k]); return it && debloque(it, st) ? it.id : DEF[k]; };
 
   // ---------- niveau ----------
@@ -261,16 +151,21 @@
     }, 600 + i * 900));
   }
   function debloquesAuNiveau(a, b) {
-    const l = []; for (const k in COSM) for (const it of COSM[k]) if (it.r && it.r.niv > a && it.r.niv <= b) l.push(it.nom);
-    return l.length ? 'Débloqué : ' + l.slice(0, 3).join(', ') : '';
+    let n = 0; for (const k in LIST) for (const it of LIST[k]) if (it.r && it.r.niv > a && it.r.niv <= b) n++;
+    return n ? n + (n > 1 ? ' nouveaux objets dans ton casier' : ' nouvel objet dans ton casier') : '';
   }
 
   // ---------- rendu ----------
-  function cadre(st, cls = '', av) {
-    const a = av || choix('avatar', st), c = choix('cadre', st);
-    return `<span class="pfav fr-${c} ${cls}">${avatar(a)}<b class="pflvb">${st.niv}</b></span>`;
+  // cadre : classes faites à la main (fr-or…) ou générées (couleurs + style)
+  function frAttr(id) { const it = item('cadre', id) || item('cadre', 'aucun'); return it.f ? { c: `fr-gen fs-${it.s}`, st: `--f1:${it.f[0]};--f2:${it.f[1]}` } : { c: 'fr-' + it.id, st: '' }; }
+  function cadre(st, cls = '', av, fr) {
+    const a = av || choix('avatar', st), f = frAttr(fr || choix('cadre', st));
+    return `<span class="pfav ${f.c} ${cls}" style="${f.st}">${avatar(a)}<b class="pflvb">${st.niv}</b></span>`;
   }
-  function fondStyle(id) { const it = item('fond', id) || item('fond', 'nuit'); return it.img ? `--fimg:url('/${it.img}')` : ''; }
+  function cadreSeul(fr, av, cls = '') { const f = frAttr(fr); return `<span class="pfav ${f.c} ${cls}" style="${f.st}">${avatar(av)}</span>`; }
+  // bannière : classe + style
+  function fd(id) { const it = item('fond', id) || item('fond', 'nuit'); return it.f ? { c: `fd-gen fds-${it.s}`, st: `--b1:${it.f[0]};--b2:${it.f[1]}` } : { c: 'fd-' + it.id, st: it.img ? `--fimg:url('/${it.img}')` : '' }; }
+  const fondStyle = id => fd(id).st;
   const duree = s => { s = Math.round(s); const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60); return hh ? `${hh} h ${String(mm).padStart(2, '0')}` : `${mm} min`; };
   const nb = n => Number(n || 0).toLocaleString('fr-CA');
   const pct = (v, b) => Math.max(0, Math.min(100, Math.round(v / b * 100)));
@@ -294,24 +189,25 @@
       catch (e) { view.innerHTML = `<div class="wrap page"><div class="empty">${e.status === 404 ? 'Ce joueur n\'existe pas.' : 'Impossible de charger ce profil.'}</div></div>`; return; }
     }
     document.title = (nom || 'Mon profil') + ' — Profil | Walax Games';
-    const fd = choix('fond', st), titre = (item('titre', choix('titre', st)) || {}).nom, invite = moi && !sess().jeton;
+    const fdc = choix('fond', st), titre = (item('titre', choix('titre', st)) || {}).nom, invite = moi && !sess().jeton;
     const jeux = (o.jeux || []).filter(g => g.statut !== 'bientot' || st.tj[g.id]);
     const parJeu = j => SUCCES.filter(s => s.jeu === j);
     const fait = s => !!st.data.succes[s.id];
     const suivants = [];
-    for (const k of ['avatar', 'cadre', 'fond', 'titre', 'theme']) for (const it of COSM[k]) if (it.r && it.r.niv && it.r.niv > st.niv) suivants.push([k, it]);
+    for (const k of ['avatar', 'cadre', 'fond', 'titre', 'theme']) for (const it of LIST[k]) if (it.r && it.r.niv && it.r.niv > st.niv) suivants.push([k, it]);
+    suivants.sort((a, b) => a[1].r.niv - b[1].r.niv || b[1].rar - a[1].rar);
     suivants.sort((a, b) => a[1].r.niv - b[1].r.niv);
-    const apercu = (k, it) => k === 'avatar' ? `<span class="pfav sm2">${avatar(it.id)}</span>` : k === 'cadre' ? `<span class="pfav sm2 fr-${it.id}">${avatar(choix('avatar', st))}</span>` : k === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : k === 'theme' ? thMini(it) : `<span class="ttmini">${esc(it.nom)}</span>`;
+    const apercu = (k, it) => visuel(k, it, st, 'sm2');
     const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre', theme: 'Thème du site' };
     const filtre = o.filtre || 'tous';
     const carte = s => { const ok = fait(s), v = ctx && !ok ? s.v(ctx) || 0 : 0; return `<div class="sc ${ok ? 'ok' : ''} t${s.t}">${medaille(s, ok)}<div class="scb"><small>${esc(NOMS[s.jeu])} · ${TIER[s.t][0]}</small><b>${esc(s.nom)}</b><p>${esc(s.desc)}</p>
       ${ok ? `<span class="scd">${I.chk} Débloqué le ${new Date(st.data.succes[s.id]).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}</span>` : ctx ? `<div class="scp"><i style="width:${pct(v, s.but)}%"></i></div><span class="scv">${prog(s, ctx)}</span>` : '<span class="scv">Pas encore débloqué</span>'}</div><em>+${TIER[s.t][2]} XP</em></div>`; };
     view.innerHTML = `<div class="pf">
-      <section class="pfh fd-${fd}" style="${fondStyle(fd)}"><div class="pfhin wrap">
+      <section class="pfh ${fd(fdc).c}" style="${fd(fdc).st}"><div class="pfhin wrap">
         ${cadre(st, 'big')}
         <div class="pfid">${titre ? `<span class="pftt">${esc(titre)}</span>` : ''}<h1>${esc(nom || 'Joueur invité')}</h1>
           <div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div><small>${st.niv >= 100 ? 'Niveau maximum' : `${nb(st.xp - st.bas)} / ${nb(st.haut - st.bas)} XP pour le niveau ${st.niv + 1}`}</small>${moi ? `<button class="pfcoin" data-pf="themes" title="Dépense tes jetons dans la boutique de thèmes">${COIN}<b>${nb(jetons(st))}</b> jetons</button>` : ''}</div></div>
-        <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Personnaliser</button>` : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
+        <div class="pfact">${moi ? `<button class="btn pri" data-pf="perso">${I.brush} Ouvrir le casier</button>` : ''}${moi && sess().jeton ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button><button class="btn ghost ico" data-pf="reglages" title="Paramètres du compte" aria-label="Paramètres du compte">${I.gear}</button>` : !moi ? `<button class="btn ghost" data-pf="partage">${I.share} Partager</button>` : ''}</div>
       </div></section>
       <div class="wrap pfbody">
         ${invite ? `<div class="pfinv">${I.save}<div><b>Ta progression reste sur cet ordinateur</b><span>Crée un compte gratuit pour garder ton niveau, tes succès et ton avatar partout, et montrer ton profil à tes amis.</span></div><button class="btn pri" data-pf="compte">Créer mon compte</button></div>` : ''}
@@ -331,52 +227,121 @@
       </div></div>`;
     view.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { o.filtre = b.dataset.f; const y = scrollY; page(view, o).then(() => scrollTo(0, y)); });
     view.querySelectorAll('[data-jeu]').forEach(a => a.onclick = e => { e.preventDefault(); o.go && o.go({ jeu: a.dataset.jeu }); });
-    const act = { themes: () => o.go && o.go({ boutique: 'themes' }), perso: () => personnaliser(view, o), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
+    const act = { themes: () => o.go && o.go({ boutique: 'themes' }), perso: () => o.go && o.go({ casier: 1 }), compte: () => o.compte && o.compte('inscription'), reglages: () => o.reglages && o.reglages(),
       partage: async () => { const u = location.origin + '/?joueur=' + encodeURIComponent(nom); try { if (navigator.share) await navigator.share({ title: nom + ' sur Walax Games', url: u }); else { await navigator.clipboard.writeText(u); o.toast && o.toast('Lien du profil copié'); } } catch (e) { } } };
     view.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => act[b.dataset.pf]());
   }
 
-  // fenêtre « Personnaliser » : aperçu en direct, éléments verrouillés avec leur condition
-  function personnaliser(view, o) {
-    const st = P.st, sel = { avatar: choix('avatar', st), cadre: choix('cadre', st), fond: choix('fond', st), titre: choix('titre', st), theme: choix('theme', st) }, th0 = sel.theme;
-    let onglet = 'avatar';
-    const KN = { avatar: 'Avatar', cadre: 'Cadre', fond: 'Bannière', titre: 'Titre', theme: 'Thème' };
-    const box = document.createElement('div'); box.className = 'pfm'; box.innerHTML = '<div class="pfmb" role="dialog" aria-label="Personnaliser mon profil"></div>'; document.body.appendChild(box);
-    let garde = false; const fermer = () => { if (!garde) appliquer(th0); box.remove(); removeEventListener('keydown', kd); }; const kd = e => { if (e.key === 'Escape') fermer(); }; addEventListener('keydown', kd);
-    box.addEventListener('mousedown', e => { if (e.target === box) fermer(); });
-    const dessiner = () => {
-      const L = COSM[onglet], dispo = L.filter(it => debloque(it, st)).length;
-      const tuile = it => { const ok = debloque(it, st), on = sel[onglet] === it.id;
-        const vis = onglet === 'avatar' ? `<span class="pfav md">${avatar(it.id)}</span>` : onglet === 'cadre' ? `<span class="pfav md fr-${it.id}">${avatar(sel.avatar)}</span>` : onglet === 'fond' ? `<span class="fdmini fd-${it.id}" style="${fondStyle(it.id)}"></span>` : onglet === 'theme' ? thMini(it) : `<span class="ttmini">${esc(it.nom)}</span>`;
-        return `<button class="pft ${ok ? '' : 'lk'} ${on ? 'on' : ''} k-${onglet}" data-id="${esc(it.id)}" ${ok ? '' : 'aria-disabled="true"'}>${vis}${onglet !== 'titre' ? `<b>${esc(it.nom)}</b>` : ''}<small>${ok ? (on ? 'Équipé' : 'Débloqué') : `${I.lock} ${esc(condTxt(it))}`}</small></button>`; };
-      const tt = (item('titre', sel.titre) || {}).nom;
-      box.firstChild.innerHTML = `<button class="mx" data-x aria-label="Fermer">${I.x}</button>
-        <div class="pfmp fd-${sel.fond}" style="${fondStyle(sel.fond)}">${cadre(st, 'big', sel.avatar).replace(/fr-[a-z]+/, 'fr-' + sel.cadre)}<div class="pfid">${tt ? `<span class="pftt">${esc(tt)}</span>` : ''}<h1>${esc(sess().nom || 'Joueur invité')}</h1><div class="pflv"><span>Niveau <b>${st.niv}</b></span></div></div></div>
-        <div class="pfmt">${Object.keys(KN).map(k => `<button data-o="${k}" class="${onglet === k ? 'on' : ''}">${KN[k]} <em>${COSM[k].filter(it => debloque(it, st)).length}/${COSM[k].length}</em></button>`).join('')}</div>
-        <div class="pfmg k-${onglet}">${L.map(tuile).join('')}</div>
-        <div class="pfmf"><span>${dispo} / ${L.length} débloqués · Joue et réussis des succès pour en gagner d'autres</span><button class="btn ghost" data-x>Annuler</button><button class="btn pri" id="pf-ok">Enregistrer</button></div>`;
-      box.querySelectorAll('[data-x]').forEach(b => b.onclick = fermer);
-      box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { onglet = b.dataset.o; dessiner(); });
-      box.querySelectorAll('.pft').forEach(b => b.onclick = () => { if (b.classList.contains('lk')) { const it = item(onglet, b.dataset.id); if (it.r && it.r.prix) { fermer(); o.go && o.go({ boutique: 'themes' }); return; } o.toast && o.toast('À débloquer : ' + condTxt(it)); return; } sel[onglet] = b.dataset.id; if (onglet === 'theme') appliquer(sel.theme); dessiner(); });
-      box.querySelector('#pf-ok').onclick = async e => { e.target.disabled = true; garde = true; await sync({ cosm: Object.assign({}, sel) }); fermer(); o.toast && o.toast('Profil enregistré'); page(view, o); };
-    };
-    dessiner();
-  }
 
+  // ---------- visuel d'un objet (tuile, aperçu) ----------
   const thMini = (t, cls = '') => `<span class="thmini ${cls}" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[1] : '#0d0f17'}"><i></i><i></i><i></i></span>`;
+  const thPage = t => `<span class="thpage" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[0] : '#07080d'};--ts:${t.bg ? t.bg[2] : '#161927'}"><i class="tb"><b></b><u></u><u></u></i><i class="tt"></i><i class="tl"></i><i class="tl s"></i><i class="tbt"></i><i class="tc"></i><i class="tc"></i><i class="tc"></i></span>`;
+  function visuel(k, it, st, taille = '') {
+    if (k === 'avatar') return `<span class="pfav ${taille}">${avatar(it.id)}</span>`;
+    if (k === 'cadre') return cadreSeul(it.id, choix('avatar', st), taille);
+    if (k === 'fond') { const f = fd(it.id); return `<span class="fdmini ${f.c} ${taille}" style="${f.st}"></span>`; }
+    if (k === 'theme') return taille === 'sm2' ? thMini(it) : thPage(it);
+    return `<span class="ttmini r${it.rar}">${esc(it.nom)}</span>`;
+  }
+  const GEM = '<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l3.5 5.5L12 21 2.5 9z" fill="#ff5c9a" stroke="#8a1040" stroke-width="1.2" stroke-linejoin="round"/><path d="M2.5 9h19M9 3.5L12 9l3-5.5M12 9v12" fill="none" stroke="#ffd0e2" stroke-width="1" opacity=".8"/></svg>';
+
+  // ---------- CASIER : page plein écran pour choisir avatar, cadre, bannière, titre et thème ----------
+  const ONGLETS = [
+    ['avatar', 'Avatars', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 10h2M14 10h2M9 15h6"/></svg>'],
+    ['cadre', 'Cadres', '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><rect x="7.5" y="7.5" width="9" height="9" rx="2"/></svg>'],
+    ['fond', 'Bannières', '<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 15l5-4 4 3 4-5 6 5"/></svg>'],
+    ['titre', 'Titres', '<svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M9.5 17h5"/></svg>'],
+    ['theme', 'Thèmes', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.4"/><circle cx="12" cy="7.8" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/><path d="M12 20.5c-1.5 0-2-1.2-1.3-2.3.8-1.2.2-2.7-1.3-2.7H8"/></svg>'],
+  ];
+  const ORDRE_SRC = it => !it.r ? 0 : it.r.niv ? 1 : it.r.prix ? 2 : it.r.succes ? 3 : 4;
+  const sansAccent = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function casier(view, o) {
+    const C = o.etatCasier = o.etatCasier || { onglet: o.onglet || 'avatar', vue: 'tout', rar: new Set(), q: '', sel: null };
+    const st = P.st, connecte = !!sess().jeton, ctx = contexte(st, P.extra);
+    const eq = { avatar: choix('avatar', st), cadre: choix('cadre', st), fond: choix('fond', st), titre: choix('titre', st), theme: choix('theme', st) };
+    const solde = jetons(st);
+    document.title = 'Casier | Walax Games';
+    const L = LIST[C.onglet];
+    const possede = it => debloque(it, st);
+    const liste = L.filter(it => (!C.rar.size || C.rar.has(it.rar)) && (!C.q || sansAccent(it.nom).includes(C.q)));
+    const tri = (a, b) => (b.id === eq[C.onglet]) - (a.id === eq[C.onglet]) || b.rar - a.rar || a.nom.localeCompare(b.nom, 'fr');
+    const triB = (a, b) => ORDRE_SRC(a) - ORDRE_SRC(b) || (a.r.niv || 0) - (b.r.niv || 0) || (a.r.prix || 0) - (b.r.prix || 0) || a.rar - b.rar || a.nom.localeCompare(b.nom, 'fr');
+    const A = liste.filter(possede).sort(tri), B = liste.filter(it => !possede(it)).sort(triB);
+    const sel = item(C.onglet, C.sel) || item(C.onglet, eq[C.onglet]);
+    const chip = it => { if (possede(it)) return it.id === eq[C.onglet] ? `<span class="czc on">${I.chk} Équipé</span>` : ''; const r = it.r;
+      return r.niv ? `<span class="czc">Niv. ${r.niv}</span>` : r.prix ? `<span class="czc coin ${solde >= r.prix ? 'ok' : ''}">${COIN}${nb(r.prix)}</span>` : r.premium ? `<span class="czc prem">${GEM}${nb(r.premium)}</span>` : `<span class="czc">${I.trophy2}Succès</span>`; };
+    const tuile = it => `<button class="czt r${it.rar} ${possede(it) ? 'own' : 'lk'} ${sel && sel.id === it.id ? 'sel' : ''} ${it.id === eq[C.onglet] ? 'eq' : ''}" data-id="${esc(it.id)}" title="${esc(it.nom)}">
+        <span class="czv">${visuel(C.onglet, it, st)}</span>${C.onglet !== 'titre' ? `<b>${esc(it.nom)}</b>` : ''}<span class="czf">${chip(it) || `<span class="czrn">${RAR[it.rar].nom}</span>`}</span>${possede(it) ? '' : `<span class="czlk">${I.lock}</span>`}</button>`;
+    const nbP = k => LIST[k].filter(possede).length;
+    // carte du joueur (aperçu) avec l'objet survolé ou choisi
+    const carteJ = (prev = {}) => { const v = Object.assign({}, eq, prev), f = fd(v.fond), tt = (item('titre', v.titre) || {}).nom;
+      return `<div class="czcard ${f.c}" style="${f.st}"><div class="czcin">${cadre(st, 'big', v.avatar, v.cadre)}<div class="pfid">${tt ? `<span class="pftt">${esc(tt)}</span>` : ''}<h2>${esc(sess().nom || 'Joueur invité')}</h2><div class="pflv"><span>Niveau <b>${st.niv}</b></span><div class="xpb"><i style="width:${st.niv >= 100 ? 100 : pct(st.xp - st.bas, st.haut - st.bas)}%"></i></div></div></div></div></div>`; };
+    const detail = it => { if (!it) return ''; const own = possede(it), r = it.r || {}, isEq = it.id === eq[C.onglet];
+      let act = '', info = '';
+      if (own) act = isEq ? `<button class="btn ghost" disabled>${I.chk} Équipé</button>` : `<button class="btn pri" data-act="eq">Équiper</button>`;
+      else if (r.niv) { info = `<div class="czprog"><div><b>Niveau ${st.niv} / ${r.niv}</b><div class="scp"><i style="width:${pct(st.xp, XPN(r.niv))}%"></i></div><small>Encore ${nb(Math.max(0, XPN(r.niv) - st.xp))} XP : joue et réussis des succès.</small></div></div>`; act = `<button class="btn ghost" disabled>${I.lock} Niveau ${r.niv}</button>`; }
+      else if (r.succes) { const s = SX[r.succes], v = s ? s.v(ctx) || 0 : 0; info = s ? `<div class="czprog">${medaille(s, false, 'sm')}<div><b>${esc(s.nom)}</b><small>${esc(s.desc)}</small><div class="scp"><i style="width:${pct(v, s.but)}%"></i></div><small>${prog(s, ctx)}</small></div></div>` : ''; act = `<button class="btn ghost" disabled>${I.lock} Succès à réussir</button>`; }
+      else if (r.prix) act = !connecte ? `<button class="btn pri" data-act="compte">Crée un compte pour acheter</button>` : `<button class="btn pri" data-act="buy" ${solde >= r.prix ? '' : 'disabled'}>${COIN} Acheter ${nb(r.prix)}</button>${solde < r.prix ? `<small class="czmiss">Il te manque ${nb(r.prix - solde)} jetons. Tu en gagnes 1 par minute de jeu et 25 par succès.</small>` : ''}`;
+      else if (r.premium) act = `<button class="btn prem" disabled>${GEM} ${nb(r.premium)} gemmes Walax</button><small class="czmiss">Les objets premium arrivent bientôt. Ils soutiennent le studio et restent purement cosmétiques.</small>`;
+      if (C.onglet === 'theme' && !isEq) act += `<button class="btn ghost" data-act="try">${I.eye} Essayer sur le site</button>`;
+      return `<div class="czdet r${it.rar}"><div class="czdv">${visuel(C.onglet, it, st, 'xl')}</div><div class="czdi"><span class="czrar r${it.rar}">${RAR[it.rar].nom}</span><h3>${esc(it.nom)}</h3><p>${own ? (isEq ? 'Équipé en ce moment.' : 'Dans ta collection.') : 'Pour l\'obtenir : ' + esc(condTxt(it)) + '.'}${it.desc ? ' ' + esc(it.desc) : ''}</p>${info}<div class="czact">${act}</div></div></div>`; };
+    const section = (t, arr, vide) => `<div class="czsh"><h3>${t}</h3><span>${arr.length}</span></div>${arr.length ? `<div class="czg k-${C.onglet}">${arr.map(tuile).join('')}</div>` : `<p class="czvide">${vide}</p>`}`;
+    view.innerHTML = `<div class="cz">
+      <aside class="czl"><div class="czstick"><div id="cz-card">${carteJ()}</div><div id="cz-det">${detail(sel)}</div></div></aside>
+      <div class="czr">
+        <div class="cztop"><div><span class="eyebrow">Mon profil</span><h1>Casier</h1></div>
+          <div class="czbal"><span class="czcoin" title="1 jeton par minute de jeu, 25 par succès">${COIN}<b>${nb(solde)}</b><small>jetons</small></span><span class="czgem" title="Bientôt">${GEM}<b>0</b><small>gemmes</small></span></div></div>
+        <nav class="cztabs">${ONGLETS.map(([k, t, ic]) => { const n = nbP(k), tot = LIST[k].length; return `<button data-tab="${k}" class="${C.onglet === k ? 'on' : ''}"><span class="czti">${ic}</span><span class="cztt"><b>${t}</b><small>${n} / ${tot}</small></span><i style="width:${pct(n, tot)}%"></i></button>`; }).join('')}</nav>
+        <div class="czbar"><div class="czseg">${[['tout', 'Tout'], ['own', 'Possédés'], ['lk', 'À débloquer']].map(([k, t]) => `<button data-vue="${k}" class="${C.vue === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="czrars">${RAR.map((r, i) => `<button data-rar="${i}" class="${C.rar.has(i) ? 'on' : ''}" style="--rc:${r.c}" title="${r.nom}"><i></i>${r.nom}</button>`).join('')}</div>
+          <label class="czq">${I.search}<input id="cz-q" placeholder="Rechercher" value="${esc(C.qBrut || '')}"></label></div>
+        ${!connecte ? `<div class="pfinv">${I.save}<div><b>Joue sans compte, garde tout avec un compte</b><span>Ton casier reste sur cet ordinateur. Crée un compte gratuit pour acheter avec tes jetons et tout garder partout.</span></div><button class="btn pri" data-act="compte">Créer mon compte</button></div>` : ''}
+        ${C.vue !== 'lk' ? section('Possédés', A, 'Rien ici pour l\'instant.') : ''}${C.vue !== 'own' ? section('À débloquer', B, 'Tu as tout débloqué dans cette catégorie.') : ''}
+      </div></div>`;
+    const redessine = () => { const y = scrollY; casier(view, o); scrollTo(0, y); };
+    view.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { C.onglet = b.dataset.tab; C.sel = null; C.rar.clear(); C.q = C.qBrut = ''; casier(view, o); });
+    view.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => { C.vue = b.dataset.vue; redessine(); });
+    view.querySelectorAll('[data-rar]').forEach(b => b.onclick = () => { const r = +b.dataset.rar; C.rar.has(r) ? C.rar.delete(r) : C.rar.add(r); redessine(); });
+    const q = view.querySelector('#cz-q'); let qt;
+    q.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { C.qBrut = q.value; C.q = sansAccent(q.value.trim()); redessine(); const e = view.querySelector('#cz-q'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }, 250); };
+    const card = view.querySelector('#cz-card'), det = view.querySelector('#cz-det');
+    const prevDe = it => C.onglet === 'theme' ? {} : { [C.onglet]: it.id };
+    const brancheDet = () => view.querySelectorAll('[data-act]').forEach(b => b.onclick = () => agir(b.dataset.act, b));
+    async function agir(a, b) {
+      const it = item(C.onglet, C.sel) || item(C.onglet, eq[C.onglet]);
+      if (a === 'compte') return o.compte && o.compte('inscription');
+      if (a === 'try') { P.essai = it.id; appliquer(it.id); o.toast && o.toast('Aperçu du thème ' + it.nom + ' : il disparaît quand tu quittes le casier'); return; }
+      if (a === 'eq') { b.disabled = true; await sync({ cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; o.toast && o.toast(it.nom + ' équipé'); return redessine(); }
+      if (a === 'buy') { b.disabled = true; try { await sync({ acheter: C.onglet + ':' + it.id, cosm: { [C.onglet]: it.id }, silencieux: true }); P.essai = null; o.toast && o.toast(it.nom + ' débloqué et équipé'); } catch (e) { o.toast && o.toast(e.message); b.disabled = false; return; } return redessine(); }
+    }
+    brancheDet();
+    view.querySelectorAll('.czt').forEach(t => {
+      const it = item(C.onglet, t.dataset.id);
+      t.onmouseenter = () => { if (C.onglet !== 'theme') card.innerHTML = carteJ(prevDe(it)); };
+      t.onmouseleave = () => { const s2 = item(C.onglet, C.sel); card.innerHTML = carteJ(s2 && !possede(s2) ? prevDe(s2) : {}); };
+      t.onclick = async () => {
+        C.sel = it.id; view.querySelectorAll('.czt.sel').forEach(x => x.classList.remove('sel')); t.classList.add('sel');
+        if (possede(it) && it.id !== eq[C.onglet]) { P.essai = null; await sync({ cosm: { [C.onglet]: it.id }, silencieux: true }); o.toast && o.toast(it.nom + ' équipé'); return redessine(); }
+        det.innerHTML = detail(it); brancheDet(); card.innerHTML = carteJ(possede(it) ? {} : prevDe(it));
+        if (innerWidth < 1000) det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    });
+    // quitter le casier annule l'essai d'un thème
+    const obs = new MutationObserver(() => { if (!document.body.contains(det)) { obs.disconnect(); if (P.essai) { P.essai = null; appliquer(choix('theme', P.st)); } } }); obs.observe(document.body, { childList: true, subtree: true });
+  }
   // page « Thèmes du site » de la boutique : gagnés (niveau, succès) ou achetés avec les jetons gagnés en jouant
   function boutiqueThemes(el, o) {
     const st = P.st, actuel = choix('theme', st), solde = jetons(st), connecte = !!sess().jeton;
     let essai = null;
-    const carte = t => { const ok = debloque(t, st), on = actuel === t.id, prix = t.r && t.r.prix, peut = prix && !ok && solde >= prix;
+    const carte = t => { const ok = debloque(t, st), on = actuel === t.id, prix = t.r && t.r.prix, peut = prix && !ok && solde >= prix, prem = t.r && t.r.premium;
       return `<div class="thc ${on ? 'on' : ''} ${ok ? 'ok' : ''}" data-th="${t.id}" style="--t1:${t.c[0]};--t2:${t.c[1]};--t4:${t.c[3]};--tb:${t.bg ? t.bg[0] : '#07080d'};--ts:${t.bg ? t.bg[2] : '#12141f'}">
         <div class="thp"><div class="thbar"><i></i><i></i><i></i></div><div class="thbody"><b></b><span></span><span class="s"></span><em>Jouer</em></div><div class="thside"><i></i><i></i></div></div>
         <div class="thb"><div><b>${esc(t.nom)}</b><small>${esc(t.desc || '')}</small></div>
-        ${on ? `<span class="thst">${I.chk} Équipé</span>` : ok ? `<button class="btn pri sm" data-eq="${t.id}">Équiper</button>` : prix ? `<button class="btn ${peut ? 'pri' : 'ghost'} sm" data-buy="${t.id}" ${peut || !connecte ? '' : 'disabled'}>${COIN} ${nb(prix)}</button>` : `<span class="thst lk">${I.lock} ${esc(condTxt(t))}</span>`}</div>
+        ${on ? `<span class="thst">${I.chk} Équipé</span>` : prem && !ok ? `<span class="thst prem">${GEM} Premium · bientôt</span>` : ok ? `<button class="btn pri sm" data-eq="${t.id}">Équiper</button>` : prix ? `<button class="btn ${peut ? 'pri' : 'ghost'} sm" data-buy="${t.id}" ${peut || !connecte ? '' : 'disabled'}>${COIN} ${nb(prix)}</button>` : `<span class="thst lk">${I.lock} ${esc(condTxt(t))}</span>`}</div>
         <button class="thtry" data-try="${t.id}">${I.eye} Essayer</button></div>`; };
     el.innerHTML = `<div class="thhead"><div class="thsolde">${COIN}<div><small>Tes jetons</small><b>${nb(solde)}</b></div></div>
       <p>Tu gagnes <b>1 jeton par minute de jeu</b> et <b>25 jetons par succès</b>. Certains thèmes se débloquent aussi avec ton niveau ou un succès. Le thème change les couleurs de tout le site.${connecte ? '' : ' <b>Connecte-toi pour acheter un thème.</b>'}</p></div>
-      <div class="thg">${THEMES.map(carte).join('')}</div>`;
+      <div class="thg">${THEMES.slice().sort((a, b) => (debloque(b, st) - debloque(a, st)) || ((a.r && a.r.premium ? 1 : 0) - (b.r && b.r.premium ? 1 : 0)) || a.rar - b.rar).map(carte).join('')}</div>`;
     const remettre = () => { if (essai) { appliquer(actuel); essai = null; el.querySelectorAll('.thc.try').forEach(c => c.classList.remove('try')); } };
     el.querySelectorAll('[data-try]').forEach(b => b.onclick = () => { const id = b.dataset.try; if (essai === id) return remettre(); remettre(); essai = id; appliquer(id); b.closest('.thc').classList.add('try'); o.toast && o.toast('Aperçu du thème ' + (THEMES.find(t => t.id === id) || {}).nom + ' (reclique pour revenir)'); });
     const fini = () => boutiqueThemes(el, o);
@@ -384,7 +349,7 @@
     el.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
       if (!sess().jeton) { o.compte && o.compte('connexion'); return; }
       const t = THEMES.find(x => x.id === b.dataset.buy); b.disabled = true;
-      try { await sync({ acheter: t.id, cosm: { theme: t.id }, silencieux: true }); essai = null; o.toast && o.toast('Thème ' + t.nom + ' débloqué et équipé'); }
+      try { await sync({ acheter: 'theme:' + t.id, cosm: { theme: t.id }, silencieux: true }); essai = null; o.toast && o.toast('Thème ' + t.nom + ' débloqué et équipé'); }
       catch (e) { o.toast && o.toast(e.message); b.disabled = false; return; }
       fini();
     });
@@ -393,6 +358,8 @@
   }
 
   const I = {
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    trophy2: '<svg viewBox="0 0 24 24">' + IC.trophy + '</svg>',
     eye: '<svg viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     chk: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -408,5 +375,5 @@
     bolt: '<svg viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/></svg>',
   };
 
-  window.WalaxProfil = { sync, page, mini, boutiqueThemes, jetons: () => jetons(P.st), COIN, appliquer, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), AV, SUCCES, COSM };
+  window.WalaxProfil = { sync, page, mini, boutiqueThemes, casier, jetons: () => jetons(P.st), COIN, appliquer, avatar, medaille, etat: () => P.st, pret: () => P.pret, ecouter: f => P.ecoute.push(f), SUCCES };
 })();
