@@ -317,8 +317,8 @@
     $('#p-acc').onclick = () => accountModal(S.jeton ? '' : 'inscription');
     bindCards($('#view')); reveal($('#view')); pushAds();
     if (location.hash === '#bientot') setTimeout(() => $('#bientot') && $('#bientot').scrollIntoView({ behavior: 'smooth' }), 60);
-    heroVideo(g);
-    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX', video: true }); };
+    // heroVideo(g);   // vidéo de partie derrière le titre : essayée puis retirée (pas aimée)
+    const h3 = $('.h3'); const go3d = () => { if (window.Walax3D && h3 && h3.isConnected) window.Walax3D.mount({ mot: g ? g.titre : 'WALAX' }); };
     if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
     tilt($('.h3win'), 6); $$('.m5').forEach(m => tilt(m, 7)); counters($('#view'));
     const sc = $('.scue'); if (sc) sc.onclick = e => { e.preventDefault(); $('#modes') && $('#modes').scrollIntoView({ behavior: 'smooth' }); };
