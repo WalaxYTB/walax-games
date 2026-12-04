@@ -132,14 +132,14 @@ export class Bank extends DurableObject {
         const api = (u, tok) => fetch('https://api.itch.io' + u, { headers: { Authorization: 'Bearer ' + (tok || KEY) } }).then(r => r.json()).catch(() => ({}));
         let uid = null, gems = 0; const lignes = [];
         const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte }); };
-        const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (r.purchases || [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
+        const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (Array.isArray(r.purchases) ? r.purchases : r.purchases && typeof r.purchases === 'object' ? Object.values(r.purchases) : [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
         if (b.token) try {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
           const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
           if (!uid && !b.cle) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
           // clés possédées par le joueur (son propre jeton, portée profile:owned) : pas besoin de la clé API du vendeur
           const ids = Object.fromEntries(Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => [String(v.id), k]));
           for (let page = 1; uid && page <= 10; page++) {
-            const r = await api('/profile/owned-keys?per_page=200&page=' + page + '&game_ids=' + Object.keys(ids).join(','), tok); const L = (r && r.owned_keys) || [];
+            const r = await api('/profile/owned-keys?per_page=200&page=' + page + '&game_ids=' + Object.keys(ids).join(','), tok); const ok = r && r.owned_keys, L = Array.isArray(ok) ? ok : ok && typeof ok === 'object' ? Object.values(ok) : [];   // itch renvoie {} quand la liste est vide
             for (const k of L) { const pack = ids[String(k.game_id)]; if (pack && k.purchase_id) prendre('p:' + k.purchase_id, pack, 1); }
             if (!L.length) break;
           }
