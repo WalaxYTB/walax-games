@@ -9,6 +9,9 @@
    Le compte est le même que sur le site (localStorage 'valhook_compte'). */
 (() => {
   const KEY = 'valhook_compte';
+  // TEMPORAIRE (en attendant la vérification Stripe) : les éclats s'achètent sur itch.io. Remettre à false quand Stripe est en mode réel.
+  // Avec true : pas de bouton flottant Stripe, et VOXIDE ouvre sa boutique itch.io (connexion du compte itch.io = éclats livrés).
+  const ITCH = true;
   // chargé par le portail (boutique du site) : on garde seulement les illustrations, pas les protections propres aux jeux
   const PORTAIL = !!(document.currentScript && document.currentScript.dataset.portail);
   const ORIGIN = /walaxgames\.com$|workers\.dev$|localhost|127\.0\.0\.1/.test(location.hostname) ? '' : 'https://walaxgames.com';
@@ -169,7 +172,7 @@
   function fermer() { document.getElementById('wa').classList.remove('on'); }
 
   async function init(cfg) {
-    W.cfg = Object.assign({ bouton: true }, cfg);
+    W.cfg = Object.assign({ bouton: true }, cfg); if (ITCH) W.cfg.bouton = false;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const ov = document.createElement('div'); ov.id = 'wa'; ov.setAttribute('translate', 'no'); ov.innerHTML = '<div class="bx"></div>'; document.body.appendChild(ov);
     const tw = document.createElement('div'); tw.id = 'wa-t'; tw.setAttribute('translate', 'no'); document.body.appendChild(tw);
@@ -238,5 +241,5 @@
     }, 1000);
   })();
 
-  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus };
+  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus, itch: ITCH };
 })();

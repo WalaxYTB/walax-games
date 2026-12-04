@@ -45,3 +45,9 @@ Les fichiers des jeux sont gratuits et illimités ; seules comptent les routes `
 
 ## Accueil 3D
 `site/portail/scene3d.js` (module, Three.js copié dans `site/portail/vendor/`) dessine, en fond plein écran de l'accueil, le titre du jeu en blocs 3D (assemblage, survol, explosion au clic) au-dessus d'un terrain de blocs ; la caméra suit le défilement. Il se coupe tout seul si le navigateur n'utilise pas la carte graphique, se met en pause hors de l'écran, et baisse sa résolution si l'ordi rame. Ne pas ajouter d'effet `backdrop-filter` (flou transparent) : ça figeait Chrome sur certaines cartes NVIDIA.
+
+## Achats via itch.io (TEMPORAIRE, en attendant que Stripe soit vérifié)
+`site/portail/walax-achats.js` a `const ITCH = true;` : pas de bouton Stripe, la page Boutique du site renvoie vers les packs itch.io (walax.itch.io/voxide-pochette, etc.), et VOXIDE ouvre sa boutique itch.io sur le site.
+Dans le `index.html` de VOXIDE, la ligne minifiée doit rester : `o=!t&&!!window.WalaxAchats&&!window.WalaxAchats.itch,r=!t&&!o&&(SN||!!window.WalaxAchats)` (à reprendre si une nouvelle version de VOXIDE est publiée).
+Quand Stripe est en mode réel : remettre `ITCH = false` (le reste revient tout seul comme avant).
+Téléchargement PC de VOXIDE : champ `telecharger` dans `site/jeux.json` (https://walax.itch.io/voxide).

@@ -32,6 +32,7 @@
     target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>',
     ext: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H10"/></svg>',
     cine: '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M2.5 9.5h19M2.5 14.5h19"/></svg>',
+    dl: '<svg viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16.5v2A2 2 0 0 0 6 20.5h12a2 2 0 0 0 2-2v-2"/></svg>',
     home: '<svg viewBox="0 0 24 24"><path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>',
   };
   const CATS = [['multijoueur', 'Multijoueur', 'users', '#4fa3ff'], ['action', 'Action', 'bolt', '#ff8a1f'], ['tir', 'Tir', 'target', '#3ee08a'], ['horreur', 'Horreur', 'ghost', '#e0413e'], ['coop', 'Coop', 'users', '#ffb020'], ['aventure', 'Aventure', 'map', '#2ec4b6'], ['infiltration', 'Infiltration', 'eye', '#b44dff']];
@@ -270,7 +271,7 @@
           <div class="vspace" aria-hidden="true"><span class="vtip">Clique sur les blocs</span></div>
           <h1 class="h1v">${esc(g.titre)}</h1>
           <p class="h3lead slog"><span>Survis</span><i></i><span>Forge</span><i></i><span>Domine</span></p>
-          <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.trailer || g.video ? `<button class="btn ghost big" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
+          <div class="btns"><button class="btn pri big" data-play="${g.id}">${I.play} Jouer maintenant</button>${g.telecharger ? `<a class="btn ghost big" href="${esc(g.telecharger)}" target="_blank" rel="noopener">${I.dl} Télécharger pour PC</a>` : ''}${g.trailer || g.video ? `<button class="btn ghost big" data-tr="${g.id}">${I.film} Bande-annonce</button>` : ''}</div>
           <ul class="h3ok"><li>${I.check} 100 % gratuit</li><li>${I.check} Rien à télécharger</li><li>${I.check} En ligne avec tes amis</li></ul>
         </div>
         <a class="scue" href="#modes" aria-label="Défiler"><span></span></a>
@@ -341,17 +342,17 @@
   async function shopPage(id, achat) {
     const jeux = JEUX.filter(x => SHOP[x.id]);
     const g = jeux.find(x => x.id === id) || jeux.find(x => !isSoon(x)) || jeux[0]; if (!g) return home();
-    const cfg = SHOP[g.id], soon = isSoon(g);
+    const cfg = SHOP[g.id], soon = isSoon(g), ITCH = !!(window.WalaxAchats && WalaxAchats.itch);
     renderNav('boutique'); document.title = 'Boutique — ' + g.titre + ' | Walax Games';
     setMeta('Achète des ' + cfg.mon + ' pour ' + g.titre + ' sur Walax Games. Paiement sécurisé par Stripe, livré dans le jeu.');
     $('#view').innerHTML = `<div class="wrap shop5">
       <header class="shh"><span class="eyebrow">Boutique</span><h1 class="big2">Recharge tes <em>${esc(cfg.mon)}</em></h1>
-        <p>Achète la monnaie premium de tes jeux. Elle arrive dans le jeu dès ta prochaine partie, sur le même compte Walax.</p></header>
+        <p>${ITCH ? 'Achète la monnaie premium de tes jeux sur itch.io. Elle arrive toute seule dans ta sauvegarde dès que ton compte itch.io est connecté dans le jeu.' : 'Achète la monnaie premium de tes jeux. Elle arrive dans le jeu dès ta prochaine partie, sur le même compte Walax.'}</p></header>
       <div class="shtabs">${jeux.map(x => `<button class="shtab ${x.id === g.id ? 'on' : ''} ${isSoon(x) ? 'soon' : ''}" data-shop="${x.id}" style="--c:${SHOP[x.id].col}"><img src="${esc(x.image)}" alt=""><span><b>${esc(x.titre)}</b><small>${isSoon(x) ? 'Bientôt' : esc(SHOP[x.id].mon)}</small></span></button>`).join('')}</div>
       ${achat === 'ok' ? `<div class="shok">${I.check}<div><b>Paiement réussi, merci !</b><span>Tes ${esc(cfg.mon)} sont ajoutés à ton compte. Lance ${esc(g.titre)} en étant connecté pour les recevoir.</span></div>${soon ? '' : `<button class="btn pri" data-playg="${g.id}">${I.play} Jouer à ${esc(g.titre)}</button>`}</div>` : ''}
-      <div class="shacc" id="shacc"></div>
+      ${ITCH && !soon ? `<div class="shsteps"><div><i>1</i><b>Choisis ton pack</b><span>Le paiement se fait sur itch.io, par carte ou PayPal.</span></div><div><i>2</i><b>Ouvre ${esc(g.titre)}</b><span>Va dans Boutique, puis ${esc(cfg.mon[0].toUpperCase() + cfg.mon.slice(1))}.</span></div><div><i>3</i><b>Connecte ton compte itch.io</b><span>Le même que pour l'achat : tes ${esc(cfg.mon)} arrivent tout seuls.</span></div></div>` : '<div class="shacc" id="shacc"></div>'}
       <div class="shpk" id="shpk" style="--wc:${cfg.col}"><p class="shload">Chargement des offres…</p></div>
-      <div class="shsec">${I.lock || ''}<span>Paiement sécurisé par Stripe. Nous ne voyons jamais tes informations bancaires. Les ${esc(cfg.mon)} n'ont pas de valeur en argent réel et restent propres à ${esc(g.titre)}. <a href="conditions">Conditions</a></span></div>
+      <div class="shsec">${I.lock || ''}<span>Paiement sécurisé par ${ITCH ? 'itch.io' : 'Stripe'}. Nous ne voyons jamais tes informations bancaires. Les ${esc(cfg.mon)} n'ont pas de valeur en argent réel et restent propres à ${esc(g.titre)}. <a href="conditions">Conditions</a></span></div>
     </div>`;
     $$('[data-shop]').forEach(b => b.onclick = () => go({ boutique: b.dataset.shop }));
     $$('[data-playg]').forEach(b => b.onclick = () => { location.href = 'jeux/' + b.dataset.playg + '/index.html'; });
@@ -366,19 +367,19 @@
     };
     accBox(); const iv = setInterval(() => { if (!$('#shacc')) return clearInterval(iv); const k = S.jeton || ''; if (iv.k !== k) { iv.k = k; accBox(); } }, 700);
     let d = packCache[g.id];
-    try { if (!d) d = packCache[g.id] = await api('packs?jeu=' + g.id); } catch (e) { const el = $('#shpk'); if (el) el.innerHTML = `<p class="shload">Impossible de charger les offres. Réessaie dans un instant.</p>`; return; }
+    try { if (!d) d = packCache[g.id] = await api('packs?jeu=' + g.id); if (ITCH && !soon && !d.itch) { const ic = await api('itch/config?jeu=' + g.id); d.itch = Object.fromEntries((ic.packs || []).map(x => [x.pack, x])); } } catch (e) { const el = $('#shpk'); if (el) el.innerHTML = `<p class="shload">Impossible de charger les offres. Réessaie dans un instant.</p>`; return; }
     const el = $('#shpk'); if (!el) return;
     const ent = Object.entries(d.packs || {}), nb = ent.length;
     const illus = (i) => window.WalaxAchats && WalaxAchats.illus ? WalaxAchats.illus(Math.round(i * 4 / Math.max(1, nb - 1)), cfg.col) : '';
-    const dispo = d.actif && !soon;
+    const it = ITCH && d.itch || {}, dispo = ITCH ? !soon : d.actif && !soon;
     el.innerHTML = ent.map(([pid, pk], i) => {
       const tot = pk.runes + (pk.bonus || 0), tag = i === nb - 1 && nb > 2 ? '<span class="tg best">Meilleure valeur</span>' : i === 1 ? '<span class="tg">Populaire</span>' : '';
       return `<div class="spk rv" data-pk="${pid}">${tag}<div class="art">${illus(i)}</div><div class="bd">
         <div class="nm">${esc((pk.nom || '').replace(/gemmes/i, cfg.mon) || (tot + ' ' + cfg.mon))}</div>
         <div class="q">${tot.toLocaleString('fr-CA')} <small>${esc(cfg.mon)}</small></div>${pk.bonus ? `<div class="bn">dont ${pk.bonus.toLocaleString('fr-CA')} offerts</div>` : '<div class="bn">&nbsp;</div>'}
-        <button class="btn pri" ${dispo ? '' : 'disabled'}>${soon ? 'Bientôt' : dispo ? prix(pk.cents) : 'Bientôt'}</button></div></div>`;
+        ${ITCH ? (dispo && it[pid] ? `<a class="btn pri" href="${esc(it[pid].url)}" target="_blank" rel="noopener">${esc(it[pid].prix || 'Acheter')}</a>` : '<button class="btn pri" disabled>Bientôt</button>') : `<button class="btn pri" ${dispo ? '' : 'disabled'}>${soon ? 'Bientôt' : dispo ? prix(pk.cents) : 'Bientôt'}</button>`}</div></div>`;
     }).join('');
-    $$('.spk', el).forEach(c => { tilt(c, 8); const b = $('button', c); b.onclick = () => buy(g, c.dataset.pk, b); });
+    $$('.spk', el).forEach(c => { tilt(c, 8); const b = $('button', c); if (b && !ITCH) b.onclick = () => buy(g, c.dataset.pk, b); const a = $('a.btn', c); if (a) a.onclick = () => toast('Après l\'achat, ouvre ' + g.titre + ' > Boutique et connecte ton compte itch.io'); });
     reveal(el);
   }
   const prix = c => (c / 100).toLocaleString('fr-CA', { style: 'currency', currency: 'CAD' });
@@ -423,7 +424,7 @@
           <div class="fact"><span class="fi">${I.users}</span><div><small>Joueurs</small><b>${esc(g.joueurs || (g.multijoueur ? 'Multijoueur' : 'Solo'))}</b></div></div>
           <div class="fact"><span class="fi">${I.clock}</span><div><small>Statut</small><b>${soon ? 'Bientôt disponible' : 'Jouable maintenant'}</b></div></div>
           <div class="fact"><span class="fi">${I.devices}</span><div><small>Plateformes</small><div class="plats">${(g.plateformes || ['Navigateur']).map(p => `<span>${esc(p)}</span>`).join('')}</div></div></div>
-        </div></div>${adSlot(C.blocCote, 360, 300)}</aside></div></div></section>
+        </div>${g.telecharger ? `<a class="dlbox" href="${esc(g.telecharger)}" target="_blank" rel="noopener"><span class="fi">${I.dl}</span><div><b>Version PC (Windows)</b><small>Plein écran, plus fluide. Gratuit sur itch.io</small></div>${I.chev}</a>` : ''}</div>${adSlot(C.blocCote, 360, 300)}</aside></div></div></section>
       <div class="gbody"><div class="about"><h2>À propos de ${esc(g.titre)}</h2>${(g.long || [g.description]).map(t => `<p>${esc(t)}</p>`).join('')}${g.id === 'voxide' ? `<p><a class="glink" href="guides/voxide">Lire le guide complet de VOXIDE : modes, contrôles et astuces</a></p>` : ''}
         ${g.modes ? `<div class="modes">${g.modes.map(m => `<div class="mode" style="--c:${g.couleur}"><i></i>${esc(m)}</div>`).join('')}</div>` : ''}
         ${g.controles ? `<div class="ctl">${I.keys}<span>${esc(g.controles)}</span></div>` : ''}${adSlot(C.blocBanniere, 728, 90)}</div><div></div></div>

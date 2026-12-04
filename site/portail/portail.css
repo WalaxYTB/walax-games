@@ -459,3 +459,15 @@ body.panel-hov .cring{width:64px;height:64px;margin:-32px 0 0 -32px;border-color
 .shsec a{color:#ff8aa6}
 @media (max-width:760px){.shop5{padding-top:96px}.shpk{grid-template-columns:repeat(2,1fr);gap:10px}.shtab{flex:1 1 45%}}
 .spk svg.wi{fill:initial;stroke:initial}
+/* téléchargement PC + boutique itch.io */
+.ib.dl{color:#fff;border-color:rgba(255,255,255,.22)}
+.dlbox{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(250,92,92,.16),rgba(255,255,255,.04));border:1px solid rgba(250,92,92,.35);color:#fff;text-decoration:none;transition:transform .15s,border-color .15s}
+.dlbox:hover{transform:translateY(-2px);border-color:#fa5c5c}
+.dlbox div{flex:1;display:flex;flex-direction:column}.dlbox small{color:#aab;font-size:12px}
+.dlbox>svg{width:18px;height:18px;fill:none;stroke:#aab;stroke-width:2}
+.shsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 22px}
+.shsteps>div{display:flex;flex-direction:column;gap:4px;padding:16px 18px 16px 58px;position:relative;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.shsteps i{position:absolute;left:16px;top:16px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;background:#fa5c5c;color:#fff}
+.shsteps span{color:#aab;font-size:13.5px}
+@media(max-width:760px){.shsteps{grid-template-columns:1fr}}
+.spk a.btn{text-decoration:none;display:flex;justify-content:center}
