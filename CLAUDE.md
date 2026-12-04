@@ -48,7 +48,7 @@ Les fichiers des jeux sont gratuits et illimités ; seules comptent les routes `
 
 ## Achats via itch.io (TEMPORAIRE, en attendant que Stripe soit vérifié)
 `site/portail/walax-achats.js` a `const ITCH = true;` : pas de bouton Stripe, la page Boutique du site renvoie vers les packs itch.io (walax.itch.io/voxide-pochette, etc.), et VOXIDE ouvre sa boutique itch.io sur le site.
-Dans le `index.html` de VOXIDE, la ligne minifiée doit rester : `o=!t&&!!window.WalaxAchats&&!window.WalaxAchats.itch,r=!t&&!o&&(SN||!!window.WalaxAchats)` (à reprendre si une nouvelle version de VOXIDE est publiée).
+Cette condition (`!window.WalaxAchats.itch`) est maintenant dans le code source de VOXIDE (bastion/src/main.js), donc chaque nouvelle version la garde. Pour publier VOXIDE sur le site, utiliser `/home/claude/deploy_site.py` : il garde `walax-amis.js` avant le script du jeu et le bloc `walax-achats.js` avant `</body>`, et refuse de continuer s'il en manque un.
 Quand Stripe est en mode réel : remettre `ITCH = false` (le reste revient tout seul comme avant).
 Téléchargement PC de VOXIDE : champ `telecharger` dans `site/jeux.json` (https://walax.itch.io/voxide).
 
