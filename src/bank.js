@@ -124,20 +124,27 @@ export class Bank extends DurableObject {
       if (path === 'itch/config' && m === 'GET') {
         const j = jeuDe(url.searchParams.get('jeu')), P = itchPacks(this.env)[j] || {};
         const packs = Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => ({ pack: k, url: v.url, prix: v.prix || '', nom: JEUX[j].packs[k].nom, gems: JEUX[j].packs[k].runes + JEUX[j].packs[k].bonus, cents: JEUX[j].packs[k].cents }));
-        return json({ actif: !!(this.env.ITCH_API_KEY && packs.length), client_id: this.env.ITCH_OAUTH_ID || ITCH_OAUTH_DEF, monnaie: JEUX[j].monnaie, packs });
+        return json({ actif: !!packs.length, cle: !!this.env.ITCH_API_KEY, client_id: this.env.ITCH_OAUTH_ID || ITCH_OAUTH_DEF, monnaie: JEUX[j].monnaie, packs });
       }
       if (path === 'itch/reclamer' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const j = jeuDe(b.jeu), P = itchPacks(this.env)[j] || {}, KEY = this.env.ITCH_API_KEY;
-        if (!KEY || !Object.keys(P).length) return err('Les achats itch.io ne sont pas encore activés', 503);
+        if (!Object.keys(P).length) return err('Les achats itch.io ne sont pas encore activés', 503);
         const api = (u, tok) => fetch('https://api.itch.io' + u, { headers: { Authorization: 'Bearer ' + (tok || KEY) } }).then(r => r.json()).catch(() => ({}));
         let uid = null, gems = 0; const lignes = [];
         const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte }); };
         const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (r.purchases || [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
         if (b.token) {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
-          const pr = await api('/profile', String(b.token).slice(0, 200)); uid = pr && pr.user && pr.user.id;
+          const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
           if (!uid) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
-          for (const [pack, v] of Object.entries(P)) if (JEUX[j].packs[pack]) await achatsDe(uid, pack, v.id);
+          // clés possédées par le joueur (son propre jeton, portée profile:owned) : pas besoin de la clé API du vendeur
+          const ids = Object.fromEntries(Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => [String(v.id), k]));
+          for (let page = 1; page <= 10; page++) {
+            const r = await api('/profile/owned-keys?per_page=200&page=' + page + '&game_ids=' + Object.keys(ids).join(','), tok); const L = (r && r.owned_keys) || [];
+            for (const k of L) { const pack = ids[String(k.game_id)]; if (pack && k.purchase_id) prendre('p:' + k.purchase_id, pack, 1); }
+            if (!L.length) break;
+          }
         }
+        if (b.cle && !KEY) return err('Connecte ton compte itch.io pour recevoir tes éclats');
         if (b.cle) {     // clé ou lien de téléchargement collé par le joueur
           const k = (String(b.cle).match(/[A-Za-z0-9_-]{20,}/g) || []).pop(); if (!k) return err('Clé invalide');
           let trouve = false;
