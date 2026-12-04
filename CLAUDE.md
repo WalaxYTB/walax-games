@@ -73,3 +73,7 @@ Téléchargement PC de VOXIDE : champ `telecharger` dans `site/jeux.json` (https
 ## Traductions (14 langues)
 `site/portail/i18n.js` détecte la langue (`?lang=`, puis `localStorage['walax-lang']`, puis la langue du navigateur ; anglais par défaut) et traduit le portail en direct (textes, placeholders, titres). Sélecteur globe dans l'en-tête. Langues : fr en es pt de it nl pl ru tr ar ja ko zh (arabe en droite à gauche). Les noms de joueurs (`translate="no"`) et les pages statiques (guides, à propos) restent tels quels.
 Pour ajouter un texte : le mettre en français dans le code, relancer `python3 outils/i18n/corpus.py`, ajouter sa traduction dans chaque `outils/i18n/<lang>.json` (`rechunk.py <lang> "<index>=texte"`), vérifier avec `verif.py <lang>`, puis `python3 outils/i18n/construire.py` (écrit `site/portail/i18n/<lang>.js`). Un texte sans traduction reste simplement en français.
+
+## Pub en fin de partie (Google H5 Games Ads)
+`walax-achats.js` : `WalaxAchats.finPartie({pause, reprise})`, appelé par un jeu quand une partie se termine, montre une pub plein écran Google (`adBreak`, type `next`), au plus une toutes les 3 min et jamais dans les 2 premières minutes, puis la carte « Joue sans pub : version PC sur itch.io » (liens dans `SANS_PUB`). Jamais de pub pendant le jeu lui-même (règle Google).
+`PUBS_JEU = false` tant que Google n'a pas accepté le site dans le programme H5 Games Ads (sur demande, après l'approbation AdSense du site). Test : ajouter `?pubtest` à l'adresse (pubs factices de Google).

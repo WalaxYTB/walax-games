@@ -255,5 +255,55 @@
     }, 1000);
   })();
 
-  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus, succes, itch: ITCH };
+  // ---------- Pub en fin de partie (Google H5 Games Ads, adBreak) ----------
+  // Le jeu appelle WalaxAchats.finPartie() quand une partie se termine (écran de fin, retour au menu).
+  // Pub plein écran seulement aux pauses (règle Google), au plus une toutes les 3 minutes, jamais dans les 2 premières minutes.
+  // Après une pub vue : carte « Joue sans pub : version PC gratuite sur itch.io ».
+  // PUBS_JEU reste false tant que Google n'a pas accepté le site dans le programme H5 Games Ads.
+  // Test avant l'approbation : ajouter ?pubtest à l'adresse du jeu (pubs factices de Google, data-adbreak-test).
+  const PUBS_JEU = false;
+  const ADS_CLIENT = 'ca-pub-6588358316206641';
+  const SANS_PUB = { voxide: 'https://walax.itch.io/voxide' };
+  const PUB = { pret: false, derniere: 0, debut: Date.now() };
+  const pubTest = () => { try { return /[?&]pubtest\b/.test(location.search) || /[?&]pubtest\b/.test(window.top.location.search); } catch (e) { return /[?&]pubtest\b/.test(location.search); } };
+  function pubPrep() {
+    if (PUB.pret || PORTAIL || !(PUBS_JEU || pubTest())) return PUB.pret;
+    window.adsbygoogle = window.adsbygoogle || [];
+    window.adBreak = window.adConfig = function (o) { window.adsbygoogle.push(o); };
+    const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+    sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS_CLIENT;
+    sc.dataset.adClient = ADS_CLIENT; if (pubTest()) sc.dataset.adbreakTest = 'on';
+    document.head.appendChild(sc);
+    try { adConfig({ preloadAdBreaks: 'on', sound: 'on' }); } catch (e) { }
+    return PUB.pret = true;
+  }
+  function carteSansPub() {
+    const url = W.cfg && SANS_PUB[W.cfg.jeu]; if (!url) return;
+    let c = document.getElementById('wa-np'); if (c) c.remove();
+    if (!document.getElementById('wa-np-css')) { const st = document.createElement('style'); st.id = 'wa-np-css'; st.textContent = '#wa-np{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;z-index:2147483001;display:flex;align-items:center;gap:14px;width:min(520px,92vw);padding:14px 14px 14px 16px;border-radius:16px;background:#10131f;border:1px solid rgba(255,255,255,.12);color:#fff;font:500 13.5px/1.4 Rubik,Nunito,system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.55);transition:.35s}#wa-np.on{opacity:1;transform:translate(-50%,0)}#wa-np svg{flex:none;width:34px;height:34px;padding:7px;border-radius:10px;background:linear-gradient(135deg,#ff7a3d,#c63dff);fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#wa-np div{flex:1;min-width:0}#wa-np b{display:block;font-size:14.5px}#wa-np span{color:#a4abc4}#wa-np a{flex:none;height:36px;padding:0 14px;display:grid;place-items:center;border-radius:10px;background:#fff;color:#10131f;font:800 13px Rubik,Nunito,system-ui,sans-serif;text-decoration:none}#wa-np button{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font:700 15px system-ui;cursor:pointer}'; document.head.appendChild(st); }
+    c = document.createElement('div'); c.id = 'wa-np'; c.setAttribute('translate', 'no');
+    c.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><div><b>' + (FR ? 'Joue sans pub' : 'Play with no ads') + '</b><span>' + (FR ? 'Télécharge la version PC, gratuite sur itch.io.' : 'Get the free PC version on itch.io.') + '</span></div><a href="' + url + '" target="_blank" rel="noopener">' + (FR ? 'Télécharger' : 'Download') + '</a><button aria-label="Fermer">×</button>';
+    document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
+    const off = () => { c.classList.remove('on'); setTimeout(() => c.remove(), 400); };
+    c.querySelector('button').onclick = off; setTimeout(off, 12000);
+  }
+  // o.pause() / o.reprise() : facultatif, pour couper le son du jeu pendant la pub
+  function finPartie(o) {
+    o = o || {};
+    if (!pubPrep()) return false;
+    const now = Date.now(), test = pubTest();
+    if (!test && (now - PUB.debut < 2 * 60e3 || now - PUB.derniere < 3 * 60e3)) return false;
+    try { document.pointerLockElement && document.exitPointerLock(); } catch (e) { }
+    PUB.derniere = now;
+    try {
+      adBreak({ type: 'next', name: 'fin-partie-' + ((W.cfg && W.cfg.jeu) || 'jeu'),
+        beforeAd: () => { try { o.pause && o.pause(); } catch (e) { } },
+        afterAd: () => { try { o.reprise && o.reprise(); } catch (e) { } },
+        adBreakDone: info => { if (info && info.breakStatus === 'viewed') carteSansPub(); } });
+    } catch (e) { return false; }
+    return true;
+  }
+  if (!PORTAIL && (PUBS_JEU || pubTest())) { if (document.readyState === 'loading') addEventListener('DOMContentLoaded', pubPrep); else pubPrep(); }
+
+  window.WalaxAchats = { init, ouvrir, fermer, reclamer, illus, succes, finPartie, carteSansPub, itch: ITCH };
 })();
