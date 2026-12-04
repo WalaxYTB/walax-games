@@ -772,3 +772,9 @@ svg.gem{width:20px;height:20px;stroke:none}
 .langm button b{width:26px;font-size:11px;color:var(--mut)}.langm button:hover{background:rgba(255,255,255,.07)}.langm button.on{background:rgba(var(--a2rgb),.15);color:#fff}
 [dir=rtl] .langm{right:auto;left:0}
 @media (max-width:760px){.langbtn b{display:none}.langbtn{padding:0 9px;height:38px}}
+
+/* Pas de curseur de texte clignotant hors des champs (mode « navigation au curseur » F7 de Chrome) */
+html,body{caret-color:transparent}
+input,textarea,select,[contenteditable="true"]{caret-color:auto}
+/* Les boutons, menus et cartes ne se sélectionnent pas comme du texte */
+button,a,nav,header,.btn,[role="button"],[data-tab],img,svg{-webkit-user-select:none;user-select:none}

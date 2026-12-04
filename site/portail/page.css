@@ -22,3 +22,8 @@ a{color:#ff7a9a}.logo{display:flex;align-items:center;gap:10px;text-decoration:n
 .art table.keys td:first-child{width:52%}.art table.keys td{font-size:15px}
 .art kbd{display:inline-block;min-width:26px;padding:3px 8px;border-radius:7px;font:700 13px Rubik,system-ui,sans-serif;text-align:center;color:#fff;background:linear-gradient(180deg,#2a2e42,#1c1f2e);border:1px solid rgba(255,255,255,.14);border-bottom-width:3px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 @media (max-width:600px){.art table.keys th:nth-child(3),.art table.keys td:nth-child(3){display:none}.art table.keys td:first-child{width:auto}}
+
+/* Pas de curseur de texte clignotant hors des champs (mode « navigation au curseur » F7 de Chrome) */
+html,body{caret-color:transparent}
+input,textarea,select{caret-color:auto}
+button,a,nav,header,img,svg{-webkit-user-select:none;user-select:none}
