@@ -135,10 +135,10 @@ export class Bank extends DurableObject {
         const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (r.purchases || [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
         if (b.token) {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
           const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
-          if (!uid) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
+          if (!uid && !b.cle) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
           // clés possédées par le joueur (son propre jeton, portée profile:owned) : pas besoin de la clé API du vendeur
           const ids = Object.fromEntries(Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => [String(v.id), k]));
-          for (let page = 1; page <= 10; page++) {
+          for (let page = 1; uid && page <= 10; page++) {
             const r = await api('/profile/owned-keys?per_page=200&page=' + page + '&game_ids=' + Object.keys(ids).join(','), tok); const L = (r && r.owned_keys) || [];
             for (const k of L) { const pack = ids[String(k.game_id)]; if (pack && k.purchase_id) prendre('p:' + k.purchase_id, pack, 1); }
             if (!L.length) break;
@@ -156,7 +156,7 @@ export class Bank extends DurableObject {
           }
           if (!trouve) return err('Cette clé ne correspond à aucun pack de ce jeu');
         }
-        return json({ ok: true, gems, achats: lignes, uid });
+        return json({ ok: true, gems, achats: lignes, uid, jeton: b.token ? !!uid : undefined });
       }
       if (path === 'carriere' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const jeu = String(b.jeu || '').slice(0, 20), cle = String(b.cle || ''), bas = String(b.nom || '').replace(/\s+/g, ' ').trim().slice(0, 14).toLowerCase();
