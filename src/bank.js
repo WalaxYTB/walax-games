@@ -526,6 +526,16 @@ export class Bank extends DurableObject {
         const cur = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/, ''); this.sql.exec('DELETE FROM sessions WHERE nom = ? AND jeton != ?', nom, cur);
         return json({ ok: true });
       }
+      if (path === 'supprimer-compte' && m === 'POST') {   // exigé par Apple : un compte créé dans l'app doit pouvoir être supprimé depuis l'app
+        const b = await req.json().catch(() => ({})); const c = this.one('SELECT sel, hash FROM comptes WHERE nom = ?', nom);
+        if (!c || !same(await hashPass(String(b.pass || ''), c.sel), c.hash)) { this.fail(ip); return err('Mot de passe incorrect', 401); }
+        const bas = nom.toLowerCase();
+        for (const [t, col] of [['sessions', 'nom'], ['sauvegardes', 'nom'], ['soldes', 'nom'], ['reinit', 'nom'], ['pseudos', 'nom'], ['sauvegardes_jeu', 'nom'], ['sauvegardes_jeu_bak', 'nom'], ['profils', 'nom'], ['codes_vx', 'nom'], ['liens_createur', 'nom'], ['createurs', 'nom'], ['amis', 'a'], ['amis', 'b'], ['parrainages', 'filleul'], ['parrainages', 'parrain']])
+          try { this.sql.exec('DELETE FROM ' + t + ' WHERE ' + col + ' = ?', nom); } catch (e) { }
+        try { this.sql.exec('DELETE FROM carrieres WHERE nom_bas = ?', bas); } catch (e) { }
+        this.sql.exec('DELETE FROM comptes WHERE nom = ?', nom);   // les reçus d'achats (commandes, itch_achats) restent : obligation comptable
+        return json({ ok: true });
+      }
       if (path === 'deconnexion' && m === 'POST') { this.sql.exec('DELETE FROM sessions WHERE jeton = ?', (req.headers.get('Authorization') || '').slice(7)); return json({ ok: true }); }
       if (path === 'moi' && m === 'GET') { const c = this.one('SELECT a_reclamer, total_achete, email FROM comptes WHERE nom = ?', nom); const s = this.one('SELECT maj FROM sauvegardes WHERE nom = ?', nom); return json({ nom, email: c.email || '', recuperation: !!this.env.RESEND_API_KEY, aReclamer: c.a_reclamer, totalAchete: c.total_achete, sauvegarde: s ? s.maj : 0 }); }
       if (path === 'reclamer' && m === 'POST') {
