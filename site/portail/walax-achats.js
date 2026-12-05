@@ -239,6 +239,17 @@
       const k = (e.key || '').toUpperCase(), c = e.ctrlKey || e.metaKey;
       if (k === 'F12' || (c && e.shiftKey && ['I', 'J', 'C', 'K'].includes(k)) || (c && k === 'U') || (e.metaKey && e.altKey && ['I', 'J', 'C'].includes(k))) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
+    // Raccourcis du navigateur pendant la partie (ex. Ctrl+Maj+A = recherche d'onglets en haut à gauche, qui met le jeu en pause) :
+    // on les bloque tant que le joueur n'écrit pas dans un champ. Ctrl+R (recharger) et le zoom restent permis.
+    addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = (e.key || '').toUpperCase(), champ = e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable="true"]');
+      if (champ && !e.shiftKey) return;
+      if (['R', 'F5', '0', '-', '=', '+', 'CONTROL', 'SHIFT', 'META'].includes(k)) return;
+      e.preventDefault();
+    }, true);
+    // plein écran : on garde aussi Ctrl+W, Ctrl+T, etc. pour le jeu (Chrome, Edge ; Échap maintenu pour sortir)
+    document.addEventListener('fullscreenchange', () => { try { if (document.fullscreenElement) navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock().catch(() => { }); else navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch (e) { } });
     addEventListener('contextmenu', e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); }, true);
     let ov = null;
     setInterval(() => {

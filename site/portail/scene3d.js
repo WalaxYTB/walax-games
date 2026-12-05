@@ -35,6 +35,7 @@ function mount(opts = {}) {
   } catch (e) { }
   const cv = renderer.domElement; cv.className = 'bg3d'; cv.setAttribute('aria-hidden', 'true');
   document.body.prepend(cv);
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (cv.__fin) return; setTimeout(() => { if (!cv.__fin && cv.isConnected) mount(opts); }, 900); });
   const mobile = innerWidth < 760;
   let dpr = Math.min(devicePixelRatio || 1, mobile ? 1.25 : 1.5);
   renderer.setPixelRatio(dpr); renderer.setClearColor(0x000000, 0);
@@ -259,7 +260,7 @@ function mount(opts = {}) {
     removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onDown); removeEventListener('scroll', onScroll); removeEventListener('resize', size);
     document.removeEventListener('visibilitychange', onVis);
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { } cv.remove();
+    cv.__fin = true; renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { } cv.remove();
     document.body.classList.remove('has3d');
   };
   return true;

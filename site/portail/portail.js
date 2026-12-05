@@ -354,7 +354,10 @@
       { src: 'img/hero/voxide-b.jpg', label: '20 cartes', url: 'jeux/voxide/index.html' },
       { src: 'img/hero/voxide-c.jpg', label: 'Mode classé', url: 'jeux/voxide/index.html' },
       { src: 'img/hero/voxide-d.jpg', label: 'Zombies & BR', url: 'jeux/voxide/index.html' }] : [] }); };
-    if (window.Walax3D) go3d(); else addEventListener('walax3d', go3d, { once: true });
+    // 1re visite : si la 3D n'a pas pu démarrer (carte graphique pas encore prête), on réessaie quelques fois au lieu d'obliger à rafraîchir
+    let essais3d = 0; const lance3d = () => { if (!h3 || !h3.isConnected || !window.Walax3D) return; if (document.body.classList.contains('has3d')) return; go3d(); if (!document.body.classList.contains('has3d') && ++essais3d < 4) setTimeout(lance3d, 1200 * essais3d); };
+    if (window.Walax3D) lance3d(); else addEventListener('walax3d', lance3d, { once: true });
+    setTimeout(() => { if (!window.Walax3D) { const sc = document.createElement('script'); sc.type = 'module'; sc.src = 'portail/scene3d.js?r=' + Date.now(); document.body.appendChild(sc); } }, 8000);
     tilt($('.h3win'), 6); $$('.m5').forEach(m => tilt(m, 7)); counters($('#view'));
     const sc = $('.scue'); if (sc) sc.onclick = e => { e.preventDefault(); $('#modes') && $('#modes').scrollIntoView({ behavior: 'smooth' }); };
   }
@@ -523,6 +526,7 @@
     addEventListener('scroll', hvScroll, { passive: true }); hvScroll();
   }
   function stopHeroVideo() { if (hvScroll) removeEventListener('scroll', hvScroll); hvScroll = null; if (hv) { const v = hv.querySelector('video'); try { v.pause(); } catch (e) { } hv.remove(); hv = null; } }
+  document.addEventListener('fullscreenchange', () => { try { if (document.fullscreenElement) navigator.keyboard && navigator.keyboard.lock && navigator.keyboard.lock().catch(() => { }); else navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch (e) { } });
   function enterAnim() { const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   function route(play) {
     stopGame(); stopHeroVideo(); if (window.Walax3D) window.Walax3D.unmount(); enterAnim();
