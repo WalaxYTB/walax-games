@@ -266,6 +266,20 @@
     }, 1000);
   })();
 
+  // Programme créateurs : quand un jeu vérifie ses achats itch.io depuis walaxgames.com, on joint la connexion Walax du joueur
+  // pour que le serveur sache à quel compte (et donc à quel créateur) l'achat revient. Aucune requête en plus.
+  if (!PORTAIL && window.fetch) {
+    const f0 = window.fetch.bind(window);
+    window.fetch = (u, o) => {
+      try {
+        const url = typeof u === 'string' ? u : u && u.url;
+        if (url && /\/api\/itch\/reclamer/.test(url)) { const c = JSON.parse(localStorage.getItem('valhook_compte') || 'null');
+          if (c && c.jeton) { o = Object.assign({}, o); const h = new Headers(o.headers || {}); if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + c.jeton); o.headers = h; } }
+      } catch (e) { }
+      return f0(u, o);
+    };
+  }
+
   // ---------- Pub en fin de partie (Google H5 Games Ads, adBreak) ----------
   // Le jeu appelle WalaxAchats.finPartie() quand une partie se termine (écran de fin, retour au menu).
   // Pub plein écran seulement aux pauses (règle Google), au plus une toutes les 3 minutes, jamais dans les 2 premières minutes.

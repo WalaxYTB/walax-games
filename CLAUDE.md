@@ -80,3 +80,9 @@ Pour ajouter un texte : le mettre en français dans le code, relancer `python3 o
 
 ## Codes cadeaux
 `CADEAUX` dans `src/bank.js` : empreinte SHA-256 du code (majuscules, sans tirets) → `{ jeu, n, max }`. Le code lui-même n'est JAMAIS dans le dépôt. Le joueur ouvre `walaxgames.com/?cadeau=CODE` (connexion demandée si besoin) ; la monnaie va dans `soldes` et arrive au prochain lancement du jeu sur le site. Un compte ne peut utiliser un code qu'une fois, `max` comptes au total.
+
+## Programme créateurs
+`src/bank.js` : `CREA` (part 5 % de ce que Walax reçoit VRAIMENT : prix itch.io moins `itchPart` 10 %, ou Stripe moins ses frais ; lien joueur-créateur valable 30 jours ; minimum 1 000 abonnés ; +100 jetons au joueur la 1re fois), `ADMINS` (compte `Walax`). Tables `createurs`, `liens_createur`, `ventes_createur`. Routes `createurs`, `createur/postuler`, `createur/soutenir`, `admin/createurs`, `admin/createur` (accepter, refuser, payer).
+Page `?createurs` (lien en bas de page) : soutenir un code, liste des créateurs, candidature, tableau de bord du créateur. Lien à partager : `?createur=CODE`. Page `?admin` : candidatures, montants à payer, « Marquer payé ». Cédrik paie lui-même les créateurs (PayPal, Interac…).
+Attribution : `venteCreateur()` est appelée au webhook Stripe et dans `itch/reclamer`. Pour itch.io, le serveur doit connaître le compte Walax : `walax-achats.js` ajoute la connexion Walax aux requêtes `/api/itch/reclamer` faites par un jeu sur walaxgames.com (sur itch.io / .exe, il faut que VOXIDE l'envoie lui-même).
+Fichier : `site/portail/createurs.js` (`WalaxCrea.page`, `WalaxCrea.admin`). Textes pas encore traduits (restent en français).

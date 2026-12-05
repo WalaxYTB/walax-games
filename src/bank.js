@@ -71,6 +71,13 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const rnd = n => hex(crypto.getRandomValues(new Uint8Array(n)));
 const json = (o, status = 200) => Response.json(o, { status });
 const err = (msg, status = 400) => json({ erreur: msg }, status);
+// Programme créateurs : le créateur touche CREA.part de ce que Walax reçoit VRAIMENT (après la part d'itch.io / les frais Stripe)
+// sur les achats des joueurs liés à son code, pendant CREA.jours jours après que le joueur a entré le code.
+// ADMINS : comptes Walax qui voient la page ?admin (accepter / refuser les créateurs, marquer payé).
+const CREA = { part: 0.05, jours: 30, minAbonnes: 1000, itchPart: 0.10, bonusJoueur: 100 };
+const ADMINS = ['walax'];
+const estAdmin = n => !!n && ADMINS.includes(String(n).toLowerCase());
+const centsDe = prix => { const m = String(prix || '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? Math.round(parseFloat(m[0]) * 100) : 0; };
 // Codes cadeaux : seule l'empreinte SHA-256 du code est ici (le code lui-même n'est jamais dans le dépôt).
 // Empreinte = sha256 du code en majuscules sans tirets ni espaces. max = nombre de comptes qui peuvent l'utiliser.
 const CADEAUX = {
@@ -102,6 +109,9 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
       CREATE TABLE IF NOT EXISTS cadeaux (h TEXT, nom TEXT, quand INTEGER, PRIMARY KEY (h, nom));
+      CREATE TABLE IF NOT EXISTS createurs (code TEXT PRIMARY KEY, nom TEXT UNIQUE, chaine TEXT, plateforme TEXT, abonnes INTEGER, vues INTEGER, contact TEXT, paiement TEXT, note TEXT, statut TEXT, cree INTEGER, decide INTEGER);
+      CREATE TABLE IF NOT EXISTS liens_createur (nom TEXT PRIMARY KEY, code TEXT, quand INTEGER, premier INTEGER);
+      CREATE TABLE IF NOT EXISTS ventes_createur (cle TEXT PRIMARY KEY, code TEXT, nom TEXT, jeu TEXT, pack TEXT, brut INTEGER, net INTEGER, part INTEGER, devise TEXT, quand INTEGER, paye INTEGER DEFAULT 0);
       CREATE TABLE IF NOT EXISTS parrainages (filleul TEXT PRIMARY KEY, parrain TEXT, quand INTEGER, valide INTEGER DEFAULT 0);`);
     try { this.sql.exec('ALTER TABLE comptes ADD COLUMN email TEXT'); } catch (e) { }
     try { this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS comptes_email ON comptes(email)'); } catch (e) { }
@@ -122,6 +132,8 @@ export class Bank extends DurableObject {
     if (save && save.social) this.lierCode(nom, save.social.code);
     const p = this.one('SELECT parrain, valide FROM parrainages WHERE filleul = ?', nom);
     d.filleul = p ? p.parrain : undefined; d.bonus = p ? PARR.filleul + (p.valide ? PARR.filleulNiv : 0) : 0;
+    const lc = this.one('SELECT code FROM liens_createur WHERE nom = ?', nom); d.soutien = lc ? lc.code : undefined; if (lc) d.bonus += CREA.bonusJoueur;
+    const cr = this.one('SELECT code, statut FROM createurs WHERE nom = ?', nom); d.createur = cr && cr.statut === 'accepte' ? cr.code : undefined;
     const a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
     let e = etatSrv(d); const ctx = { vx, temps: e.temps, nbJeux: Object.values(e.tj).filter(v => v >= 300).length, compte: true, look: !!d.cosm.avatar && d.cosm.avatar !== 'recrue', achats: a ? a.n : 0 };
     for (const s of CAT.SUCCES) if (!d.succes[s.id]) { try { if ((s.v(ctx) || 0) >= s.but) d.succes[s.id] = now; } catch (_) { } }
@@ -130,6 +142,21 @@ export class Bank extends DurableObject {
     for (const f of this.all('SELECT filleul FROM parrainages WHERE parrain = ? AND valide = 0', nom)) if (etatSrv(this.profilData(f.filleul)).niv >= PARR.niv) this.validerFilleul(f.filleul, nom);
     d.parr = (this.one('SELECT COUNT(*) AS n FROM parrainages WHERE parrain = ? AND valide = 1', nom) || {}).n || 0;
     return { save, achats: a ? a.n : 0 };
+  }
+  // achat d'un joueur lié à un code créateur depuis moins de CREA.jours jours : on note la part du créateur
+  venteCreateur(cle, nom, jeu, pack, brut, net, devise) {
+    if (!nom || !(net > 0)) return;
+    const l = this.one('SELECT code, quand FROM liens_createur WHERE nom = ?', nom); if (!l || Date.now() - l.quand > CREA.jours * 864e5) return;
+    const c = this.one("SELECT nom FROM createurs WHERE code = ? AND statut = 'accepte'", l.code); if (!c || c.nom === nom) return;
+    this.sql.exec('INSERT OR IGNORE INTO ventes_createur (cle, code, nom, jeu, pack, brut, net, part, devise, quand) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', cle, l.code, nom, jeu, pack, brut, net, Math.round(net * CREA.part), devise, Date.now());
+  }
+  statsCreateur(code) {
+    const now = Date.now(), mois = new Date(); mois.setUTCDate(1); mois.setUTCHours(0, 0, 0, 0);
+    const v = this.all('SELECT devise, SUM(brut) AS brut, SUM(part) AS part, SUM(CASE WHEN paye = 0 THEN part ELSE 0 END) AS du, SUM(CASE WHEN quand >= ? THEN part ELSE 0 END) AS mois, COUNT(*) AS n FROM ventes_createur WHERE code = ? GROUP BY devise', mois.getTime(), code);
+    const joueurs = (this.one('SELECT COUNT(*) AS n FROM liens_createur WHERE code = ?', code) || {}).n || 0;
+    const actifs = (this.one('SELECT COUNT(*) AS n FROM liens_createur WHERE code = ? AND quand > ?', code, now - CREA.jours * 864e5) || {}).n || 0;
+    const acheteurs = (this.one('SELECT COUNT(DISTINCT nom) AS n FROM ventes_createur WHERE code = ?', code) || {}).n || 0;
+    return { joueurs, actifs, acheteurs, ventes: v };
   }
   // le filleul a vraiment joué (niveau 3) : récompense pour les deux, une seule fois
   validerFilleul(filleul, parrain) {
@@ -195,7 +222,9 @@ export class Bank extends DurableObject {
         if (!Object.keys(P).length) return err('Les achats itch.io ne sont pas encore activés', 503);
         const api = (u, tok) => fetch('https://api.itch.io' + u, { headers: { Authorization: 'Bearer ' + (tok || KEY) } }).then(r => r.json()).catch(() => ({}));
         let uid = null, gems = 0; const lignes = [];
-        const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte }); };
+        const qui = this.user(req);   // compte Walax du joueur (si le jeu l'envoie) : sert au programme créateurs
+        const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte });
+          try { const brut = centsDe((P[pack] || {}).prix) * qte; this.venteCreateur('itch:' + cle, qui, j, pack, brut, Math.round(brut * (1 - CREA.itchPart)), 'USD'); } catch (e) { } };
         const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (Array.isArray(r.purchases) ? r.purchases : r.purchases && typeof r.purchases === 'object' ? Object.values(r.purchases) : [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
         if (b.token) try {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
           const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
@@ -290,6 +319,58 @@ export class Bank extends DurableObject {
         return json({ nom: c.nom, cree: c.cree, vu: p ? p.maj : 0, relation, carriere: carriere(this.cloudVx(c.nom)), data: d });
       }
       const nom = this.user(req); if (!nom) return err('Connexion requise', 401);
+      // ---------- programme créateurs ----------
+      if (path === 'createurs' && m === 'GET') {   // page Créateurs : liste publique + mon état
+        const liste = this.all("SELECT code, nom, chaine, plateforme FROM createurs WHERE statut = 'accepte' ORDER BY decide DESC LIMIT 100");
+        const moi = this.one('SELECT code, chaine, plateforme, abonnes, vues, contact, paiement, statut, cree, decide FROM createurs WHERE nom = ?', nom);
+        const lien = this.one('SELECT code, quand FROM liens_createur WHERE nom = ?', nom);
+        return json({ liste, moi: moi ? { ...moi, stats: moi.statut === 'accepte' ? this.statsCreateur(moi.code) : undefined } : null, soutien: lien ? { code: lien.code, fin: lien.quand + CREA.jours * 864e5 } : null, regles: CREA, admin: estAdmin(nom) });
+      }
+      if (path === 'createur/postuler' && m === 'POST') {
+        const b = await req.json().catch(() => ({})), t = (v, n) => String(v || '').trim().slice(0, n);
+        const code = t(b.code, 16).toUpperCase().replace(/[^A-Z0-9_]/g, ''), chaine = t(b.chaine, 200), contact = t(b.contact, 120), paiement = t(b.paiement, 160);
+        const abonnes = Math.max(0, Math.min(1e9, parseInt(b.abonnes, 10) || 0)), vues = Math.max(0, Math.min(1e9, parseInt(b.vues, 10) || 0));
+        if (!/^https?:\/\/\S+\.\S+/.test(chaine)) return err('Mets le lien complet de ta chaîne (https://…)');
+        if (code.length < 3) return err('Ton code : 3 à 16 lettres ou chiffres');
+        if (abonnes < CREA.minAbonnes) return err('Il faut au moins ' + CREA.minAbonnes.toLocaleString('fr-CA') + ' abonnés pour postuler');
+        if (!contact) return err('Ajoute un courriel ou un Discord pour te joindre');
+        const deja = this.one('SELECT statut FROM createurs WHERE nom = ?', nom);
+        if (deja && deja.statut !== 'refuse') return err(deja.statut === 'accepte' ? 'Tu es déjà créateur' : 'Ta candidature est déjà envoyée');
+        const pris = this.one('SELECT nom FROM createurs WHERE code = ?', code); if (pris && pris.nom !== nom) return err('Ce code est déjà pris, choisis-en un autre');
+        if (this.one('SELECT nom FROM comptes WHERE nom_bas = ? AND nom != ?', code.toLowerCase(), nom)) return err('Ce code est le nom d\'un autre joueur, choisis-en un autre');
+        this.sql.exec('DELETE FROM createurs WHERE nom = ?', nom);
+        this.sql.exec("INSERT INTO createurs (code, nom, chaine, plateforme, abonnes, vues, contact, paiement, statut, cree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'attente', ?)", code, nom, chaine, t(b.plateforme, 20), abonnes, vues, contact, paiement, Date.now());
+        return json({ ok: true });
+      }
+      if (path === 'createur/soutenir' && m === 'POST') {   // le joueur entre un code créateur (valable CREA.jours jours, changeable)
+        const b = await req.json().catch(() => ({})); const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 16);
+        if (!code) { this.sql.exec('UPDATE liens_createur SET quand = 0 WHERE nom = ?', nom); return json({ ok: true, retire: true }); }
+        const ip = req.headers.get('CF-Connecting-IP') || '?', k = 'crea:' + ip, f = this.fails.get(k) || { n: 0, t: Date.now() };
+        if (Date.now() - f.t > 600e3) { f.n = 0; f.t = Date.now(); } if (f.n >= 10) return err('Trop d\'essais. Réessaie dans 10 minutes.', 429);
+        const c = this.one("SELECT nom, code FROM createurs WHERE code = ? AND statut = 'accepte'", code);
+        if (!c) { f.n++; this.fails.set(k, f); return err('Ce code créateur n\'existe pas'); }
+        if (c.nom === nom) return err('Tu ne peux pas utiliser ton propre code');
+        const avant = this.one('SELECT nom FROM liens_createur WHERE nom = ?', nom);
+        this.sql.exec('INSERT INTO liens_createur (nom, code, quand, premier) VALUES (?, ?, ?, ?) ON CONFLICT(nom) DO UPDATE SET code = excluded.code, quand = excluded.quand', nom, c.code, Date.now(), Date.now());
+        return json({ ok: true, code: c.code, createur: c.nom, fin: Date.now() + CREA.jours * 864e5, bonus: avant ? 0 : CREA.bonusJoueur });
+      }
+      if (path === 'admin/createurs' && m === 'GET') {
+        if (!estAdmin(nom)) return err('Réservé à l\'administrateur', 403);
+        const liste = this.all('SELECT * FROM createurs ORDER BY CASE statut WHEN \'attente\' THEN 0 WHEN \'accepte\' THEN 1 ELSE 2 END, cree DESC LIMIT 500');
+        for (const c of liste) if (c.statut === 'accepte') c.stats = this.statsCreateur(c.code);
+        return json({ liste, regles: CREA });
+      }
+      if (path === 'admin/createur' && m === 'POST') {
+        if (!estAdmin(nom)) return err('Réservé à l\'administrateur', 403);
+        const b = await req.json().catch(() => ({})); const c = this.one('SELECT * FROM createurs WHERE code = ?', String(b.code || ''));
+        if (!c) return err('Créateur introuvable', 404);
+        if (b.action === 'accepter') this.sql.exec("UPDATE createurs SET statut = 'accepte', decide = ? WHERE code = ?", Date.now(), c.code);
+        else if (b.action === 'refuser') this.sql.exec("UPDATE createurs SET statut = 'refuse', decide = ? WHERE code = ?", Date.now(), c.code);
+        else if (b.action === 'payer') this.sql.exec('UPDATE ventes_createur SET paye = ? WHERE code = ? AND paye = 0', Date.now(), c.code);
+        else if (b.action === 'note') this.sql.exec('UPDATE createurs SET note = ? WHERE code = ?', String(b.note || '').slice(0, 500), c.code);
+        else return err('Action inconnue');
+        return json({ ok: true });
+      }
       // code cadeau : crédite la monnaie d'un jeu (reçue au prochain lancement du jeu sur le site, connecté)
       if (path === 'cadeau' && m === 'POST') {
         const b = await req.json().catch(() => ({})); const brut = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 40);
@@ -453,6 +534,7 @@ export class Bank extends DurableObject {
       if (o && o.statut === 'payee') return json({ ok: true, deja: true });   // jamais créditer deux fois
       const n = pack.runes + pack.bonus;
       this.sql.exec('INSERT INTO commandes VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET statut = ?', s.id, nom, s.metadata.pack, n, s.amount_total || pack.cents, 'payee', Date.now(), 'payee');
+      try { const brut = s.amount_total || pack.cents; this.venteCreateur('stripe:' + s.id, nom, j, s.metadata.pack, brut, Math.round(brut - brut * 0.029 - 30), (s.currency || 'cad').toUpperCase()); } catch (e) { }
       if (j === 'valhook') this.sql.exec('UPDATE comptes SET a_reclamer = a_reclamer + ?, total_achete = total_achete + ? WHERE nom = ?', n, n, nom);
       else this.sql.exec('INSERT INTO soldes (nom, jeu, a_reclamer, total) VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET a_reclamer = a_reclamer + excluded.a_reclamer, total = total + excluded.total', nom, j, n, n);
     }

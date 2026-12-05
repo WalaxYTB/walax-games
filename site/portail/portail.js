@@ -146,6 +146,7 @@
   }
   $('#accbtn').onclick = () => S.jeton && WP() ? go({ profil: 1 }) : accountModal();
   $('#f-acc').onclick = e => { e.preventDefault(); WP() ? go({ profil: 1 }) : accountModal(); };
+  $('#f-crea').onclick = e => { e.preventDefault(); go({ createurs: 1 }); };
   const casierOpts = { go, toast, compte: m => accountModal(m) };
   function casierPage(onglet) {
     renderNav('casier'); setMeta('Ton casier Walax Games : avatars, cadres, bannières, titres et thèmes du site à débloquer.'); scrollTo(0, 0);
@@ -153,6 +154,8 @@
     const v = $('#view'); WP().casier(v, casierOpts); if (!WP().pret()) WP().sync({ silencieux: true }).then(() => { if (new URLSearchParams(location.search).has('casier')) WP().casier(v, casierOpts); });
   }
   function amisPage() { renderNav('amis'); setMeta('Tes amis sur Walax Games, aussi tes amis dans VOXIDE. Invite des joueurs et gagnez des récompenses.'); scrollTo(0, 0); WP().amis($('#view'), { go, toast, compte: m => accountModal(m) }); }
+  function creaPage() { renderNav('createurs'); setMeta('Programme créateurs Walax Games : soutiens ton créateur préféré ou deviens créateur partenaire.'); scrollTo(0, 0); WalaxCrea.page($('#view'), { go, toast, compte: m => accountModal(m) }); }
+  function adminPage() { renderNav('admin'); scrollTo(0, 0); WalaxCrea.admin($('#view'), { go, toast }); }
   function profilPage(nom) {
     renderNav('profil'); setMeta(nom ? 'Profil de ' + nom + ' sur Walax Games : niveau, succès et jeux.' : 'Ton profil Walax Games : avatar, niveau et succès.');
     scrollTo(0, 0);
@@ -535,14 +538,15 @@
     else if (p.has('oubli')) { history.replaceState(null, '', location.pathname); setTimeout(() => forgotModal(), 50); }
     else if (p.get('parrain')) { try { localStorage.setItem('walax-parrain', p.get('parrain').slice(0, 40)); } catch (e) { } history.replaceState(null, '', location.pathname); if (!S.jeton) setTimeout(() => accountModal('inscription'), 300); }
     else if (p.get('cadeau')) { try { localStorage.setItem('walax-cadeau', p.get('cadeau').slice(0, 40)); } catch (e) { } history.replaceState(null, '', location.pathname); if (S.jeton) setTimeout(cadeauAttente, 300); else setTimeout(() => { accountModal('connexion'); toast('Connecte-toi pour recevoir ton cadeau'); }, 300); }
+    else if (p.get('createur')) { try { localStorage.setItem('walax-createur', p.get('createur').slice(0, 16)); } catch (e) { } history.replaceState(null, '', '?createurs'); if (!S.jeton) setTimeout(() => { accountModal('connexion'); toast('Connecte-toi pour soutenir ce créateur'); }, 300); }
     else if (p.has('connexion')) { history.replaceState(null, '', location.pathname); setTimeout(() => accountModal(S.jeton ? '' : 'connexion'), 50); }
     const g = JEUX.find(x => x.id === id);
     document.body.classList.remove('cine', 'playing');
     if (!g) setMeta('Joue gratuitement à VOXIDE, FPS en blocs multijoueur (zombies, PvP, Battle Royale), directement dans ton navigateur. Un seul compte pour tous les jeux Walax.');
-    if (g) gamePage(g, play); else if (WP() && p.has('casier')) casierPage(p.get('casier')); else if (WP() && p.has('amis')) amisPage(); else if (WP() && (p.has('profil') || p.get('joueur'))) profilPage(p.get('joueur')); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
+    if (g) gamePage(g, play); else if (WP() && p.has('casier')) casierPage(p.get('casier')); else if (WP() && p.has('amis')) amisPage(); else if (window.WalaxCrea && (p.has('createurs') || p.has('createur'))) creaPage(); else if (window.WalaxCrea && p.has('admin')) adminPage(); else if (WP() && (p.has('profil') || p.get('joueur'))) profilPage(p.get('joueur')); else if (p.has('boutique')) shopPage(p.get('boutique'), p.get('achat')); else if (cat) catPage(cat); else home();
     $('#top').classList.toggle('solid', scrollY > 30);
   }
-  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : o.amis ? '?amis' : o.casier ? '?casier' + (typeof o.casier === 'string' ? '=' + o.casier : '') : o.profil ? '?profil' : o.joueur ? '?joueur=' + encodeURIComponent(o.joueur) : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
+  function go(o) { const u = o.jeu ? '?jeu=' + o.jeu : o.cat ? '?cat=' + o.cat : o.boutique ? '?boutique=' + o.boutique : o.amis ? '?amis' : o.createurs ? '?createurs' : o.admin ? '?admin' : o.casier ? '?casier' + (typeof o.casier === 'string' ? '=' + o.casier : '') : o.profil ? '?profil' : o.joueur ? '?joueur=' + encodeURIComponent(o.joueur) : location.pathname; history.pushState(null, '', u); route(o.play); if (!o.jeu && !o.cat) scrollTo(0, 0); }
   window.WalaxGo = go;
   addEventListener('popstate', () => route());
   $$('[data-nav]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.nav ? { cat: a.dataset.nav } : {}); }));
