@@ -11,6 +11,21 @@
 <meta property="og:description" content="FPS, horreur, coop, aventure : des jeux gratuits dans ton navigateur, avec un seul compte.">
 <meta property="og:image" content="https://walaxgames.com/img/voxide.jpg">
 <link rel="canonical" href="https://walaxgames.com/">
+<link rel="alternate" hreflang="fr" href="https://walaxgames.com/?lang=fr">
+<link rel="alternate" hreflang="en" href="https://walaxgames.com/?lang=en">
+<link rel="alternate" hreflang="es" href="https://walaxgames.com/?lang=es">
+<link rel="alternate" hreflang="pt" href="https://walaxgames.com/?lang=pt">
+<link rel="alternate" hreflang="de" href="https://walaxgames.com/?lang=de">
+<link rel="alternate" hreflang="it" href="https://walaxgames.com/?lang=it">
+<link rel="alternate" hreflang="nl" href="https://walaxgames.com/?lang=nl">
+<link rel="alternate" hreflang="pl" href="https://walaxgames.com/?lang=pl">
+<link rel="alternate" hreflang="ru" href="https://walaxgames.com/?lang=ru">
+<link rel="alternate" hreflang="tr" href="https://walaxgames.com/?lang=tr">
+<link rel="alternate" hreflang="ar" href="https://walaxgames.com/?lang=ar">
+<link rel="alternate" hreflang="ja" href="https://walaxgames.com/?lang=ja">
+<link rel="alternate" hreflang="ko" href="https://walaxgames.com/?lang=ko">
+<link rel="alternate" hreflang="zh" href="https://walaxgames.com/?lang=zh">
+<link rel="alternate" hreflang="x-default" href="https://walaxgames.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://walaxgames.com/">
 <meta name="twitter:card" content="summary_large_image">
@@ -27,6 +42,7 @@
   <nav class="nav" id="nav"></nav>
   <div class="search" id="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Rechercher un jeu" autocomplete="off"><kbd>/</kbd><div class="sres" id="sres"></div></div>
   <div class="langw" id="langw"><button class="langbtn" id="langbtn" aria-label="Langue" title="Langue"></button><div class="langm" id="langm" hidden></div></div>
+  <button class="sonbtn recbtn" id="recbtn" aria-label="Récompenses" title="Récompenses" hidden></button>
   <button class="sonbtn" id="sonbtn" aria-label="Sons du site" title="Sons du site"></button>
   <button class="acc" id="accbtn"></button>
 </header>
@@ -43,7 +59,7 @@
       <p>Des jeux gratuits à jouer dans ton navigateur, sans téléchargement. Un seul compte pour toute ta progression.</p>
     </div>
     <div class="fcol"><h4>Jeux</h4><div id="flinks"></div></div>
-    <div class="fcol"><h4>Walax Games</h4><a href="guides/voxide">Guide VOXIDE</a><a href="a-propos">À propos</a><a href="contact">Contact</a><a href="?profil" id="f-acc">Mon profil</a><a href="?createurs" id="f-crea">Créateurs</a><a href="confidentialite">Confidentialité</a><a href="conditions">Conditions d'utilisation</a></div>
+    <div class="fcol"><h4>Walax Games</h4><a href="guides/voxide">Guide VOXIDE</a><a href="a-propos">À propos</a><a href="contact">Contact</a><a href="?profil" id="f-acc">Mon profil</a><a href="?classements" id="f-cl">Classements</a><a href="?createurs" id="f-crea">Créateurs</a><a href="confidentialite">Confidentialité</a><a href="conditions">Conditions d'utilisation</a></div>
   </div>
   <div class="fine">© <span id="yr"></span> Walax Games. Tous droits réservés.</div>
 </footer>
@@ -57,6 +73,7 @@
 <script src="portail/catalogue.js"></script>
 <script src="portail/profil.js"></script>
 <script src="portail/createurs.js"></script>
+<script src="portail/recompenses.js"></script>
 <script src="portail/portail.js"></script>
 <script type="module" src="portail/scene3d.js"></script>
 </body>

@@ -8,12 +8,56 @@ const PARR = { filleul: 250, filleulNiv: 150, parrain: 300, niv: 3 };
 function etatSrv(d) {
   const tj = {}; let temps = 0; for (const j of new Set([...Object.keys(d.mes || {}), ...Object.keys(d.abs || {})])) { tj[j] = Math.max((d.mes || {})[j] || 0, (d.abs || {})[j] || 0); temps += tj[j]; }
   let xs = 0, nb = 0; for (const id in d.succes || {}) if (CAT.SX[id]) { xs += CAT.TIER[CAT.SX[id].t][2]; nb++; }
-  const xp = Math.floor(temps / 60) + xs; return { tj, temps, xp, nb, niv: Math.min(100, Math.floor(Math.sqrt(xp / 50)) + 1) };
+  const xp = Math.floor(temps / 60) + xs + ((d.recomp && d.recomp.xp) | 0); return { tj, temps, xp, nb, niv: Math.min(100, Math.floor(Math.sqrt(xp / 50)) + 1) };
 }
-function jetonsSrv(d) { const e = etatSrv(d); return Math.floor(e.temps / 60) + 25 * e.nb + (d.bonus || 0) + PARR.parrain * (d.parr || 0) - Object.values(d.boutique || {}).reduce((a, v) => a + (Number(v) || 0), 0); }
+function jetonsSrv(d) { const e = etatSrv(d); return Math.floor(e.temps / 60) + 25 * e.nb + (d.bonus || 0) + ((d.recomp && d.recomp.j) | 0) + PARR.parrain * (d.parr || 0) - Object.values(d.boutique || {}).reduce((a, v) => a + (Number(v) || 0), 0); }
 function vxDe(s) { const st = s && s.stats || {}, pm = s && s.prog && s.prog.m || {};
   return { ok: !!s, kills: st.kills | 0, heads: st.heads | 0, bestRound: st.bestRound | 0, bosses: st.bosses | 0, secrets: st.secrets | 0, pvpKills: st.pvpKills | 0, pvpWins: st.pvpWins | 0, pvpBestStreak: st.pvpBestStreak | 0, rankedWins: st.rankedWins | 0, brWins: st.brWins | 0,
     niv: (pm.prestige | 0) > 0 || (pm.legend | 0) > 0 ? 99 : pm.level | 0, temps: (st.zTime | 0) + (st.pvpTime | 0) + (st.brTime | 0) }; }
+// ---------- récompenses : quotidien + défis de la semaine (JAMAIS d'éclats : jetons du site, XP, objets) ----------
+// Jour et semaine à l'heure du Québec (UTC-5). Tout est calculé ici : le joueur ne peut rien modifier.
+const QUOT = [25, 35, 50, 60, 75, 100, 200];   // jetons, jour 1 à 7 de la série (puis ça recommence au jour 1 du cycle)
+const jourQc = (t = Date.now()) => Math.floor((t - 5 * 3600e3) / 864e5);
+const semQc = (t = Date.now()) => Math.floor((jourQc(t) + 3) / 7);   // semaine du lundi au dimanche
+const DEFIS = [   // stat = clé de vxDe (sauvegarde VOXIDE) ou 'temps' (secondes de jeu sur tous les jeux Walax)
+  { id: 'temps', stat: 'temps', but: 2700, j: 100, xp: 150 },
+  { id: 'kills', stat: 'kills', but: 250, j: 150, xp: 300 },
+  { id: 'heads', stat: 'heads', but: 80, j: 150, xp: 300 },
+  { id: 'bosses', stat: 'bosses', but: 2, j: 150, xp: 300 },
+  { id: 'round', stat: 'bestRoundSem', but: 15, j: 150, xp: 300 },
+  { id: 'pvpk', stat: 'pvpKills', but: 60, j: 150, xp: 300 },
+  { id: 'pvpw', stat: 'pvpWins', but: 3, j: 200, xp: 350 },
+  { id: 'rank', stat: 'rankedWins', but: 2, j: 200, xp: 350 },
+  { id: 'brw', stat: 'brWins', but: 1, j: 250, xp: 400 },
+];
+const DEFI_BONUS = 200;   // jetons quand les 3 défis de la semaine sont faits
+function defisDe(sem) { const pool = DEFIS.slice(1); let x = (sem * 2654435761) >>> 0; const out = [DEFIS[0]];
+  while (out.length < 3) { x = (x * 1103515245 + 12345) >>> 0; const c = pool[x % pool.length]; if (!out.includes(c)) out.push(c); } return out; }
+function recompenses(d, vx, temps, b) {
+  const now = Date.now(), jour = jourQc(now), sem = semQc(now); const r = d.recomp = d.recomp && typeof d.recomp === 'object' ? d.recomp : { j: 0, xp: 0 };
+  const q = d.quot = d.quot && typeof d.quot === 'object' ? d.quot : { jour: -1, serie: 0, max: 0 }; const gains = [];
+  // série : si le dernier jour réclamé n'est ni hier ni aujourd'hui, elle repart à zéro
+  const serieAct = q.jour === jour || q.jour === jour - 1 ? q.serie : 0;
+  if (b && b.quotidien && q.jour !== jour) {
+    q.serie = serieAct + 1; q.jour = jour; q.max = Math.max(q.max || 0, q.serie);
+    const n = QUOT[(q.serie - 1) % 7]; r.j = (r.j | 0) + n; gains.push({ type: 'quot', j: n, serie: q.serie });
+  }
+  // défis : progression = stat actuelle - stat au début de la semaine (ou au 1er envoi de la sauvegarde cette semaine)
+  const stat = k => k === 'temps' ? temps : k === 'bestRoundSem' ? null : vx.ok ? (vx[k] | 0) : null;
+  let w = d.defis; if (!w || w.sem !== sem) w = d.defis = { sem, base: {}, faits: {}, bonus: 0, rnd: 0 };
+  const L = defisDe(sem), out = [];
+  for (const df of L) {
+    let prog;
+    if (df.stat === 'bestRoundSem') { const v = vx.ok ? vx.bestRound | 0 : null; if (v !== null && w.base.bestRound === undefined) w.base.bestRound = v; prog = v === null ? 0 : (v > (w.base.bestRound | 0) ? v : 0); }   // nouvelle meilleure manche cette semaine
+    else { const v = stat(df.stat); if (v !== null && w.base[df.stat] === undefined) w.base[df.stat] = v; prog = v === null ? 0 : Math.max(0, v - (w.base[df.stat] | 0)); }
+    const fait = !!w.faits[df.id];
+    if (!fait && prog >= df.but) { w.faits[df.id] = now; r.j = (r.j | 0) + df.j; r.xp = (r.xp | 0) + df.xp; gains.push({ type: 'defi', id: df.id, j: df.j, xp: df.xp }); }
+    out.push({ id: df.id, but: df.but, prog: Math.min(prog, df.but), j: df.j, xp: df.xp, fait: !!w.faits[df.id] });
+  }
+  if (!w.bonus && out.every(x => x.fait)) { w.bonus = now; r.j = (r.j | 0) + DEFI_BONUS; gains.push({ type: 'bonus', j: DEFI_BONUS }); }
+  const fin = (sem * 7 - 3 + 7) * 864e5 + 5 * 3600e3;   // lundi suivant, minuit (heure du Québec)
+  return { quot: { dispo: q.jour !== jour, serie: q.jour === jour ? q.serie : serieAct, max: q.max || 0, table: QUOT, demain: QUOT[(q.jour === jour ? q.serie : serieAct) % 7] }, defis: out, bonus: DEFI_BONUS, bonusFait: !!w.bonus, fin, vx: !!vx.ok, gains };
+}
 // carrière VOXIDE affichée sur le profil (stats de la sauvegarde en ligne)
 function carriere(s) { if (!s || !s.stats) return null; const st = s.stats, pm = s.prog && s.prog.m || {};
   return { kills: st.kills | 0, heads: st.heads | 0, bestRound: st.bestRound | 0, bosses: st.bosses | 0, pvpKills: st.pvpKills | 0, pvpDeaths: st.pvpDeaths | 0, pvpWins: st.pvpWins | 0, pvpGames: st.pvpGames | 0, pvpBestStreak: st.pvpBestStreak | 0,
@@ -109,6 +153,8 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
       CREATE TABLE IF NOT EXISTS cadeaux (h TEXT, nom TEXT, quand INTEGER, PRIMARY KEY (h, nom));
+      CREATE TABLE IF NOT EXISTS scores (nom TEXT, cle TEXT, val INTEGER, maj INTEGER, PRIMARY KEY (nom, cle));
+      CREATE INDEX IF NOT EXISTS scores_cle ON scores (cle, val DESC);
       CREATE TABLE IF NOT EXISTS createurs (code TEXT PRIMARY KEY, nom TEXT UNIQUE, chaine TEXT, plateforme TEXT, abonnes INTEGER, vues INTEGER, contact TEXT, paiement TEXT, note TEXT, statut TEXT, cree INTEGER, decide INTEGER);
       CREATE TABLE IF NOT EXISTS liens_createur (nom TEXT PRIMARY KEY, code TEXT, quand INTEGER, premier INTEGER);
       CREATE TABLE IF NOT EXISTS ventes_createur (cle TEXT PRIMARY KEY, code TEXT, nom TEXT, jeu TEXT, pack TEXT, brut INTEGER, net INTEGER, part INTEGER, devise TEXT, quand INTEGER, paye INTEGER DEFAULT 0);
@@ -142,6 +188,12 @@ export class Bank extends DurableObject {
     for (const f of this.all('SELECT filleul FROM parrainages WHERE parrain = ? AND valide = 0', nom)) if (etatSrv(this.profilData(f.filleul)).niv >= PARR.niv) this.validerFilleul(f.filleul, nom);
     d.parr = (this.one('SELECT COUNT(*) AS n FROM parrainages WHERE parrain = ? AND valide = 1', nom) || {}).n || 0;
     return { save, achats: a ? a.n : 0 };
+  }
+  // classements : meilleurs scores, mis à jour quand le joueur envoie son profil ou sa sauvegarde VOXIDE
+  majScores(nom, vx, xp) {
+    const now = Date.now(), put = (k, v) => { v = v | 0; if (v > 0) this.sql.exec('INSERT INTO scores VALUES (?, ?, ?, ?) ON CONFLICT(nom, cle) DO UPDATE SET val = excluded.val, maj = excluded.maj WHERE excluded.val != scores.val', nom, k, v, now); };
+    if (vx && vx.ok) { put('round', vx.bestRound); put('kills', vx.kills); put('pvpw', vx.pvpWins); put('brw', vx.brWins); put('rank', vx.rankedWins); }
+    if (xp !== undefined) put('xp', xp);
   }
   // achat d'un joueur lié à un code créateur depuis moins de CREA.jours jours : on note la part du créateur
   venteCreateur(cle, nom, jeu, pack, brut, net, devise) {
@@ -310,6 +362,20 @@ export class Bank extends DurableObject {
         return json({ jeton: this.newSession(r.nom), nom: r.nom });
       }
       // profil public d'un joueur (avatar, niveau, succès) : /?joueur=<nom> sur le site
+      if (path === 'classement' && m === 'GET') {   // public ; ?amis=1 pour mes amis seulement (connexion requise)
+        const K = ['round', 'kills', 'pvpw', 'brw', 'rank', 'xp'], k = K.includes(url.searchParams.get('k')) ? url.searchParams.get('k') : 'round';
+        const moi = this.user(req), amis = url.searchParams.get('amis') === '1' && moi;
+        const ck = 'cl:' + k; this.cache = this.cache || new Map(); let top = !amis && this.cache.get(ck);
+        if (!top || Date.now() - top.t > 60e3) {
+          const rows = amis ? this.all("SELECT s.nom, s.val FROM scores s WHERE s.cle = ? AND (s.nom = ? OR s.nom IN (SELECT b FROM amis WHERE a = ? AND etat = 'ok')) ORDER BY s.val DESC, s.maj ASC LIMIT 100", k, moi, moi)
+            : this.all('SELECT nom, val FROM scores WHERE cle = ? ORDER BY val DESC, maj ASC LIMIT 100', k);
+          const liste = rows.map(r => { const p = this.one('SELECT data FROM profils WHERE nom = ?', r.nom); let c = {}; try { c = JSON.parse(p.data).cosm || {}; } catch (e) { } return { nom: r.nom, val: r.val, avatar: c.avatar, cadre: c.cadre }; });
+          top = { t: Date.now(), liste }; if (!amis) this.cache.set(ck, top);
+        }
+        let rang = null;
+        if (moi) { const mv = this.one('SELECT val FROM scores WHERE nom = ? AND cle = ?', moi, k); if (mv) rang = { val: mv.val, pos: ((this.one('SELECT COUNT(*) AS n FROM scores WHERE cle = ? AND val > ?', k, mv.val) || {}).n || 0) + 1 }; }
+        return json({ k, liste: top.liste, rang, total: (this.one('SELECT COUNT(*) AS n FROM scores WHERE cle = ?', k) || {}).n || 0 });
+      }
       if (path === 'joueur' && m === 'GET') {
         const c = this.one('SELECT nom, cree FROM comptes WHERE nom_bas = ?', String(url.searchParams.get('nom') || '').trim().toLowerCase().slice(0, 40));
         if (!c) return err('Joueur introuvable', 404);
@@ -397,6 +463,8 @@ export class Bank extends DurableObject {
         if (Array.isArray(b.succes)) for (const x of b.succes.slice(0, 100)) if (SUCCES_IDS.has(x) && !d.succes[x]) d.succes[x] = now;
         if (b.vxcode) this.lierCode(nom, String(b.vxcode));
         const { save, achats } = this.enrichir(nom, d);
+        const rc = recompenses(d, vxDe(save), etatSrv(d).temps, b);
+        try { this.majScores(nom, vxDe(save), etatSrv(d).xp); } catch (e) { }
         // objet acheté avec les jetons (prix lus dans le catalogue partagé)
         if (b.acheter !== undefined) {
           const [k, ...rr] = String(b.acheter).split(':'), idObj = rr.join(':'), prix = CAT.prix(k, idObj); if (!prix) return err('Cet objet ne s\'achète pas avec des jetons');
@@ -412,7 +480,7 @@ export class Bank extends DurableObject {
         const demandes = (this.one("SELECT COUNT(*) AS n FROM amis WHERE b = ? AND etat = 'att'", nom) || {}).n || 0;
         // codes VOXIDE des amis : le jeu les ajoute tout seul à sa liste d'amis
         const amisVx = this.all("SELECT c.code, a.b AS nom FROM amis a JOIN codes_vx c ON c.nom = a.b WHERE a.a = ? AND a.etat = 'ok'", nom).map(r => ({ code: r.code, nom: r.nom }));
-        delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats, demandes, amisVx, carriere: carriere(save), data: d });
+        delete d.sync; return json({ nom, cree: c ? c.cree : 0, achats, demandes, amisVx, carriere: carriere(save), recomp: rc, admin: estAdmin(nom) ? (this.one("SELECT COUNT(*) AS n FROM createurs WHERE statut = 'attente'") || {}).n || 0 : undefined, data: d });
       }
       // ===== AMIS =====
       if (path === 'amis' && m === 'GET') {
@@ -486,6 +554,7 @@ export class Bank extends DurableObject {
           this.sql.exec('INSERT INTO sauvegardes_jeu_bak VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET profil = excluded.profil, maj = excluded.maj', nom, j, old.profil, old.maj);
         }
         const maj = Number(b.maj) || Date.now(); this.sql.exec('INSERT INTO sauvegardes_jeu VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET profil = excluded.profil, maj = excluded.maj', nom, j, JSON.stringify(b.profil), maj);
+        try { if (j === 'voxide') this.majScores(nom, vxDe(b.profil)); } catch (e) { }
         return json({ ok: true, maj });
       }
       if (path === 'sauvegarde' && m === 'GET') { const s = this.one('SELECT profil, maj FROM sauvegardes WHERE nom = ?', nom); return json(s ? { profil: JSON.parse(s.profil), maj: s.maj } : { profil: null }); }

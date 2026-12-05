@@ -65,13 +65,13 @@
     if (window.WalaxFx) { if (t.fx) WalaxFx.set(t.fx, t.c); else WalaxFx.stop(); }
   }
   // jetons Walax : 1 par minute de jeu + 25 par succès, moins les achats (même calcul que le serveur)
-  const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb + (st.data.bonus || 0) + PARR.parrain * (st.data.parr || 0) - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
+  const jetons = st => Math.max(0, Math.floor(st.temps / 60) + 25 * st.nb + (st.data.bonus || 0) + ((st.data.recomp && st.data.recomp.j) | 0) + PARR.parrain * (st.data.parr || 0) - Object.values(st.data.boutique || {}).reduce((a, b) => a + (Number(b) || 0), 0));
   const COIN = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffc83a" stroke="#a8700f" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff2b8" stroke-width="1.2" opacity=".8"/><path d="M7.5 9l1.6 6 2-4.5 1.8 4.5L14.6 9" fill="none" stroke="#8a5a08" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="translate(.9 0)"/></svg>';
   const DEF = { avatar: 'recrue', cadre: 'aucun', fond: 'nuit', titre: 'nouveau', theme: 'walax' };
   const item = (k, id) => CAT.get(k, id);
   const achete = (it, st) => !!(st.data.boutique[it.k + ':' + it.id] || (it.k === 'theme' && st.data.boutique[it.id]));
-  const debloque = (it, st) => !it.r || achete(it, st) || (it.r.niv ? st.niv >= it.r.niv : it.r.succes ? !!st.data.succes[it.r.succes] : it.r.parrain ? (st.data.parr || 0) >= it.r.parrain : it.r.filleul ? !!st.data.filleul : false);
-  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? nb(it.r.prix) + ' jetons' : it.r.premium ? 'Premium' : it.r.parrain ? `Parraine ${it.r.parrain} ami${it.r.parrain > 1 ? 's' : ''}` : it.r.filleul ? 'Inscription avec un lien d\'invitation' : 'Succès : ' + (SX[it.r.succes] || {}).nom;
+  const debloque = (it, st) => !it.r || achete(it, st) || (it.r.niv ? st.niv >= it.r.niv : it.r.succes ? !!st.data.succes[it.r.succes] : it.r.parrain ? (st.data.parr || 0) >= it.r.parrain : it.r.filleul ? !!st.data.filleul : it.r.serie ? ((st.data.quot && st.data.quot.max) | 0) >= it.r.serie : false);
+  const condTxt = it => !it.r ? 'Offert' : it.r.niv ? 'Niveau ' + it.r.niv : it.r.prix ? nb(it.r.prix) + ' jetons' : it.r.premium ? 'Premium' : it.r.parrain ? `Parraine ${it.r.parrain} ami${it.r.parrain > 1 ? 's' : ''}` : it.r.filleul ? 'Inscription avec un lien d\'invitation' : it.r.serie ? `Série de ${it.r.serie} jours` : 'Succès : ' + (SX[it.r.succes] || {}).nom;
   const choix = (k, st) => { const it = item(k, st.data.cosm[k]); return it && debloque(it, st) ? it.id : DEF[k]; };
 
   // ---------- niveau ----------
@@ -80,7 +80,7 @@
     data = norm(data); const tj = {}; let temps = 0;
     for (const j of new Set([...Object.keys(data.mes), ...Object.keys(data.abs)])) { tj[j] = Math.max(data.mes[j] || 0, data.abs[j] || 0); temps += tj[j]; }
     let xs = 0, nb = 0; for (const id in data.succes) if (SX[id]) { xs += TIER[SX[id].t][2]; nb++; }
-    const xp = Math.floor(temps / 60) + xs; let niv = Math.min(100, Math.floor(Math.sqrt(xp / 50)) + 1);
+    const xp = Math.floor(temps / 60) + xs + ((data.recomp && data.recomp.xp) | 0); let niv = Math.min(100, Math.floor(Math.sqrt(xp / 50)) + 1);
     return { data, tj, temps, xp, niv, nb, bas: XPN(niv), haut: XPN(niv + 1) };
   }
 
@@ -108,7 +108,7 @@
     const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.erreur || 'Erreur ' + r.status); e.status = r.status; throw e; } return d;
   }
   let enCours = null;
-  function sync(opts = {}) { if (enCours) return enCours; enCours = faireSync(opts).finally(() => { enCours = null; }); return enCours; }
+  function sync(opts = {}) { if (enCours) return opts.quotidien ? enCours.then(() => sync(opts), () => sync(opts)) : enCours; enCours = faireSync(opts).finally(() => { enCours = null; }); return enCours; }
   async function faireSync(opts) {
     const s = sess(), avant = P.st, att = rd(ATT, {}), satt = rd(SATT, []), vx = voxide();
     const abs = vx.ok && vx.temps ? { voxide: vx.temps } : {};
@@ -123,10 +123,10 @@
       const neuf = nouveaux(pre, contexte(pre, P.extra)).concat(succesLoc);
       const cosm = Object.keys(base.cosm).length ? opts.cosm : Object.assign({}, loc.cosm, opts.cosm || {});
       let vxcode; try { const sv = JSON.parse(localStorage.getItem('bastionz_save_v1') || 'null'); vxcode = sv && sv.social && sv.social.code; } catch (e) { }
-      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined, acheter: opts.acheter, vxcode }); }
+      let d; try { d = await api('profil', { temps, abs, succes: [...new Set(neuf)], cosm: cosm && Object.keys(cosm).length ? cosm : undefined, acheter: opts.acheter, vxcode, quotidien: opts.quotidien ? 1 : undefined }); }
       catch (e) { if (opts.acheter && e.status !== 401) { P.pret = true; throw e; } if (e.status === 401) { try { localStorage.removeItem(KEY); } catch (_) { } window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: null })); } P.pret = true; notifier(); return P.st; }
       try { localStorage.removeItem(ATT); localStorage.removeItem(SATT); localStorage.removeItem(LOC); } catch (e) { }
-      P.extra = { achats: d.achats, cree: d.cree, demandes: d.demandes || 0, carriere: d.carriere }; data = norm(d.data);
+      P.extra = { achats: d.achats, cree: d.cree, demandes: d.demandes || 0, carriere: d.carriere, recomp: d.recomp, admin: d.admin }; data = norm(d.data);
       wr('walax-amis-vx', d.amisVx || []);
       // un succès débloqué par cette réponse (ex. achat) : on le renvoie la prochaine fois, il s'affiche déjà
       const st2 = etat(data); for (const id of nouveaux(st2, contexte(st2, P.extra))) data.succes[id] = Date.now();
@@ -263,7 +263,7 @@
     ['titre', 'Titres', '<svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M9.5 17h5"/></svg>'],
     ['theme', 'Thèmes', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.4"/><circle cx="12" cy="7.8" r="1.4"/><circle cx="15.5" cy="10" r="1.4"/><path d="M12 20.5c-1.5 0-2-1.2-1.3-2.3.8-1.2.2-2.7-1.3-2.7H8"/></svg>'],
   ];
-  const ORDRE_SRC = it => !it.r ? 0 : it.r.niv ? 1 : it.r.prix ? 2 : it.r.succes ? 3 : it.r.parrain || it.r.filleul ? 3.5 : 4;
+  const ORDRE_SRC = it => !it.r ? 0 : it.r.niv ? 1 : it.r.prix ? 2 : it.r.succes ? 3 : it.r.parrain || it.r.filleul || it.r.serie ? 3.5 : 4;
   const sansAccent = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function casier(view, o) {
     const C = o.etatCasier = o.etatCasier || { onglet: o.onglet || 'avatar', vue: 'tout', rar: new Set(), q: '', sel: null };

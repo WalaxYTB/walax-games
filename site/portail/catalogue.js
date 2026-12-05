@@ -254,7 +254,9 @@
   for (const [tid, tnom, c1, c2] of TEINTES) for (const [sid, snom, rar] of STYLES_C) { const id = 'g-' + tid + '-' + sid; cadres.push({ id, nom: tnom + ' ' + snom, rar, r: source(id, rar), f: [c1, c2], s: sid }); }
   for (const [id, nom, a, b] of [['prisme', 'Prisme', '#ff3d6e', '#38e6ff'], ['plasma', 'Plasma', '#b45cff', '#ff3dce'], ['solaire', 'Éruption solaire', '#ffe04a', '#ff3b1f'], ['abysse', 'Abysse', '#38e6ff', '#1a1aff'], ['nebuleuse', 'Nébuleuse', '#ff5ce0', '#5a3cff'], ['aurore', 'Aurore boréale', '#3eff9a', '#7c5cff']])
     cadres.push({ id: 'p-' + id, nom, rar: 5, r: { premium: 120 }, f: [a, b], s: 'holo' });
-  cadres.push({ id: 'x-parrain', nom: 'Parrain doré', rar: 4, r: { parrain: 3 }, f: ['#ffe089', '#ff8a1f'], s: 'tourne', exclu: 1 }, { id: 'x-filleul', nom: 'Bienvenue', rar: 2, r: { filleul: 1 }, f: ['#38e6ff', '#ff3d6e'], s: 'lueur', exclu: 1 });
+  cadres.push({ id: 'x-parrain', nom: 'Parrain doré', rar: 4, r: { parrain: 3 }, f: ['#ffe089', '#ff8a1f'], s: 'tourne', exclu: 1 }, { id: 'x-filleul', nom: 'Bienvenue', rar: 2, r: { filleul: 1 }, f: ['#38e6ff', '#ff3d6e'], s: 'lueur', exclu: 1 },
+    { id: 'x-serie7', nom: 'Fidèle', rar: 2, r: { serie: 7 }, f: ['#3ae08c', '#38e6ff'], s: 'lueur', exclu: 1 }, { id: 'x-serie30', nom: 'Inarrêtable', rar: 4, r: { serie: 30 }, f: ['#ff8a1f', '#ff3d6e'], s: 'tourne', exclu: 1 },
+    { id: 'x-serie100', nom: 'Légende du quotidien', rar: 5, r: { serie: 100 }, f: ['#ffe089', '#b44dff'], s: 'holo', exclu: 1 });
 
   // ---------- BANNIÈRES ----------
   const STYLES_B = [['degrade', 'dégradé', 0], ['halo', 'halo', 1], ['rayures', 'rayures', 1], ['grille', 'grille', 2], ['etoiles', 'étoilé', 3]];
@@ -284,7 +286,8 @@
     { id: 'n30', nom: 'Élite', rar: 3, r: { niv: 30 } }, { id: 'n50', nom: 'Maître', rar: 4, r: { niv: 50 } }, { id: 'n75', nom: 'Légende', rar: 4, r: { niv: 75 } }]
     .concat(SUCCES.map(s => ({ id: 's:' + s.id, nom: s.nom, rar: Math.min(4, s.t), r: { succes: s.id } })));
   titres.push({ id: 'x-recruteur', nom: 'Recruteur', rar: 2, r: { parrain: 1 }, exclu: 1 }, { id: 'x-ambassadeur', nom: 'Ambassadeur', rar: 3, r: { parrain: 5 }, exclu: 1 },
-    { id: 'x-legende-rec', nom: 'Légende du recrutement', rar: 5, r: { parrain: 25 }, exclu: 1 }, { id: 'x-invite', nom: 'Invité VIP', rar: 1, r: { filleul: 1 }, exclu: 1 });
+    { id: 'x-legende-rec', nom: 'Légende du recrutement', rar: 5, r: { parrain: 25 }, exclu: 1 }, { id: 'x-invite', nom: 'Invité VIP', rar: 1, r: { filleul: 1 }, exclu: 1 },
+    { id: 'x-assidu', nom: 'Assidu', rar: 2, r: { serie: 7 }, exclu: 1 }, { id: 'x-increvable', nom: 'Increvable', rar: 4, r: { serie: 30 }, exclu: 1 }, { id: 'x-centenaire', nom: 'Centenaire', rar: 5, r: { serie: 100 }, exclu: 1 });
   TT.forEach((L, rar) => L.forEach((nom, i) => { const id = 't:' + slug(nom); titres.push({ id, nom, rar, r: rar === 0 && i < 6 ? undefined : rar === 5 ? { premium: 80 } : source(id, rar) }); }));
 
   // ---------- THÈMES ----------

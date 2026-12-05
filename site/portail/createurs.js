@@ -42,8 +42,8 @@
       <section class="crhero">
         <div class="crsup">
           <h2>Soutiens ton créateur</h2>
-          <p>Entre le code d'un créateur : il touche une part de tes achats pendant ${R.jours} jours, sans que tu paies un sou de plus.${R.bonusJoueur ? ` La première fois, tu reçois <b>${nb(R.bonusJoueur)} jetons</b>.` : ''}</p>
-          ${soutien ? `<div class="crcur">${ic.check}<div><b>Tu soutiens <span translate="no">${esc(soutien.code)}</span></b><small>Encore ${jours(soutien.fin)} jour${jours(soutien.fin) > 1 ? 's' : ''}</small></div><button class="btn ghost sm" data-c="retirer">Retirer</button></div>` : ''}
+          <p>Entre le code d'un créateur : il touche une part de tes achats pendant ${R.jours} jours, sans que tu paies un sou de plus.</p>${R.bonusJoueur ? `<p class="crbon">La première fois, tu reçois ${nb(R.bonusJoueur)} jetons.</p>` : ''}
+          ${soutien ? `<div class="crcur">${ic.check}<div><b>Tu soutiens ${esc(soutien.code)}</b><small>Encore ${jours(soutien.fin)} jour${jours(soutien.fin) > 1 ? 's' : ''}</small></div><button class="btn ghost sm" data-c="retirer">Retirer</button></div>` : ''}
           <form class="amlink crform1" data-c="soutenir"><input name="code" maxlength="16" placeholder="Code créateur" autocomplete="off" spellcheck="false" value=""><button class="btn pri">${soutien ? 'Changer' : 'Valider'}</button></form>
         </div>
         <div class="crpts">
@@ -59,7 +59,7 @@
     const me = view.querySelector('#crme');
     if (!connecte) me.innerHTML = `<div class="pfinv">${ic.video}<div><b>Crée ton compte Walax pour postuler</b><span>Il faut au moins ${nb(R.minAbonnes)} abonnés. Chaque candidature est vérifiée à la main.</span></div><button class="btn pri" data-c="compte">Créer mon compte</button></div>`;
     else if (!d.moi || d.moi.statut === 'refuse') me.innerHTML = formulaire(R, d.moi);
-    else if (d.moi.statut === 'attente') me.innerHTML = `<div class="pfinv">${ic.clock}<div><b>Candidature envoyée</b><span>Code demandé : <b translate="no">${esc(d.moi.code)}</b>. On vérifie ta chaîne et on te répond sous quelques jours.</span></div></div>`;
+    else if (d.moi.statut === 'attente') me.innerHTML = `<div class="pfinv">${ic.clock}<div><b>Candidature envoyée</b><span>Code demandé : ${esc(d.moi.code)}. On vérifie ta chaîne et on te répond sous quelques jours.</span></div></div>`;
     else me.innerHTML = tableau(d.moi, R);
 
     const q = s => view.querySelector(s);

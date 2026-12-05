@@ -86,3 +86,12 @@ Pour ajouter un texte : le mettre en français dans le code, relancer `python3 o
 Page `?createurs` (lien en bas de page) : soutenir un code, liste des créateurs, candidature, tableau de bord du créateur. Lien à partager : `?createur=CODE`. Page `?admin` : candidatures, montants à payer, « Marquer payé ». Cédrik paie lui-même les créateurs (PayPal, Interac…).
 Attribution : `venteCreateur()` est appelée au webhook Stripe et dans `itch/reclamer`. Pour itch.io, le serveur doit connaître le compte Walax : `walax-achats.js` ajoute la connexion Walax aux requêtes `/api/itch/reclamer` faites par un jeu sur walaxgames.com (sur itch.io / .exe, il faut que VOXIDE l'envoie lui-même).
 Fichier : `site/portail/createurs.js` (`WalaxCrea.page`, `WalaxCrea.admin`). Textes pas encore traduits (restent en français).
+
+## Récompenses, défis, classements
+- `src/bank.js` : `recompenses()` (appelée dans la route `profil`) gère la récompense du jour (`QUOT`, série dans `d.quot`, réclamée avec `quotidien: 1`) et 3 défis par semaine (`DEFIS`, `defisDe(semaine)`, progression = stat VOXIDE de la sauvegarde en ligne − stat au début de la semaine, dans `d.defis`). Gains cumulés dans `d.recomp = {j, xp}` (ajoutés aux jetons et à l'XP, côté serveur ET dans profil.js). Jour/semaine à l'heure du Québec (UTC-5). Jamais d'éclats.
+- Objets de série : catalogue `r: { serie: n }` (cadres x-serie7/30/100, titres x-assidu/increvable/centenaire), débloqués par `d.quot.max`.
+- Classements : table `scores` (round, kills, pvpw, rank, brw, xp) mise à jour par `majScores()` à chaque profil / sauvegarde VOXIDE ; route publique `classement?k=…&amis=1` (top 100, cache 60 s). Page `?classements`.
+- Front : `site/portail/recompenses.js` (`WalaxRecomp` : bouton cadeau dans l'en-tête, fenêtre ouverte toute seule une fois par jour, page classements). Pastille admin (candidatures créateurs) = bouton bouclier dans l'en-tête pour le compte Walax.
+- Téléphone : barre d'onglets en bas (`renderMbar`), recherche repliée en icône. En-tête ordi : recherche repliée en icône pour que le menu tienne.
+- Traductions des textes ajoutés après le corpus : `outils/i18n/supp_fr.json` + `supp_tr1.json` / `supp_tr2.json` (mêmes listes, même ordre) ; `construire.py` les fusionne (motifs les plus longs d'abord).
+- SEO : `setMeta()` met aussi à jour l'adresse canonique de chaque page ; `hreflang` des 14 langues dans index.html ; sitemap.xml à jour.
