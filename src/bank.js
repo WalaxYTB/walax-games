@@ -2,7 +2,8 @@
 import '../site/portail/catalogue.js';   // catalogue partagé avec le site (prix des objets, liste des succès)
 const CAT = globalThis.WalaxCatalogue, SUCCES_IDS = new Set(CAT.SUCCES_IDS);
 // parrainage : jetons offerts au filleul, jetons au parrain par filleul validé, éclats VOXIDE pour les deux, niveau à atteindre par le filleul
-const PARR = { filleul: 250, parrain: 300, eclats: 100, niv: 3 };
+// Parrainage : jamais d'éclats gratuits (ils restent payants). Récompenses en jetons du site + objets exclusifs du catalogue.
+const PARR = { filleul: 250, filleulNiv: 150, parrain: 300, niv: 3 };
 // même calcul que profil.js (niveau = floor(sqrt(XP / 50)) + 1)
 function etatSrv(d) {
   const tj = {}; let temps = 0; for (const j of new Set([...Object.keys(d.mes || {}), ...Object.keys(d.abs || {})])) { tj[j] = Math.max((d.mes || {})[j] || 0, (d.abs || {})[j] || 0); temps += tj[j]; }
@@ -120,7 +121,7 @@ export class Bank extends DurableObject {
     if (vx.temps) d.abs.voxide = Math.max(d.abs.voxide || 0, vx.temps);
     if (save && save.social) this.lierCode(nom, save.social.code);
     const p = this.one('SELECT parrain, valide FROM parrainages WHERE filleul = ?', nom);
-    d.filleul = p ? p.parrain : undefined; d.bonus = p ? PARR.filleul : 0;
+    d.filleul = p ? p.parrain : undefined; d.bonus = p ? PARR.filleul + (p.valide ? PARR.filleulNiv : 0) : 0;
     const a = this.one("SELECT COUNT(*) AS n FROM commandes WHERE nom = ? AND statut = 'payee'", nom);
     let e = etatSrv(d); const ctx = { vx, temps: e.temps, nbJeux: Object.values(e.tj).filter(v => v >= 300).length, compte: true, look: !!d.cosm.avatar && d.cosm.avatar !== 'recrue', achats: a ? a.n : 0 };
     for (const s of CAT.SUCCES) if (!d.succes[s.id]) { try { if ((s.v(ctx) || 0) >= s.but) d.succes[s.id] = now; } catch (_) { } }
@@ -133,7 +134,7 @@ export class Bank extends DurableObject {
   // le filleul a vraiment joué (niveau 3) : récompense pour les deux, une seule fois
   validerFilleul(filleul, parrain) {
     this.sql.exec('UPDATE parrainages SET valide = 1, quand = ? WHERE filleul = ? AND valide = 0', Date.now(), filleul);
-    for (const n of [filleul, parrain]) this.sql.exec("INSERT INTO soldes (nom, jeu, a_reclamer, total) VALUES (?, 'voxide', ?, 0) ON CONFLICT(nom, jeu) DO UPDATE SET a_reclamer = a_reclamer + excluded.a_reclamer", n, PARR.eclats);
+    // jetons seulement (filleul : PARR.filleulNiv via d.bonus, parrain : PARR.parrain via d.parr) ; aucun éclat
   }
   // fiche courte d'un joueur pour la liste d'amis
   fiche(n) {

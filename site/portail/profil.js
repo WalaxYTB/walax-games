@@ -373,7 +373,7 @@
     view.innerHTML = `<div class="am wrap"><div class="amhead"><span class="eyebrow">Communauté</span><h1>Amis</h1></div><p class="shload">Chargement…</p></div>`;
     let vx = []; try { const s = JSON.parse(localStorage.getItem('bastionz_save_v1') || 'null'); vx = Object.keys(s && s.social && s.social.friends || {}); } catch (e) { }
     let d; try { d = await api('amis' + (vx.length ? '?vx=' + vx.slice(0, 100).join(',') : '')); } catch (e) { view.innerHTML = `<div class="wrap page"><div class="empty">Impossible de charger tes amis. Réessaie dans un instant.</div></div>`; return; }
-    const lien = location.origin + '/?parrain=' + encodeURIComponent(d.parrainage.code), R = d.parrainage.regles || { filleul: 250, parrain: 300, eclats: 100, niv: 3 }, val = d.parrainage.valides;
+    const lien = location.origin + '/?parrain=' + encodeURIComponent(d.parrainage.code), R = d.parrainage.regles || { filleul: 250, filleulNiv: 150, parrain: 300, niv: 3 }, val = d.parrainage.valides;
     const carte = (f, actions) => { const st = etat(f.data), fdc = choix('fond', st), F = fd(fdc), tt = (item('titre', choix('titre', st)) || {}).nom;
       return `<div class="amc" data-nom="${esc(f.nom)}"><div class="amb ${F.c}" style="${F.st}"></div><div class="amin">${cadre(st, 'md')}<div class="amid"><b translate="no">${esc(f.nom)}</b>${tt ? `<span class="pftt sm">${esc(tt)}</span>` : ''}<small>Niveau ${st.niv} · ${duree(st.temps)} de jeu</small><small class="vu">Vu ${depuis(f.vu)}</small></div></div>
         ${f.vx ? `<div class="amvx">${IC2('skull')} ${nb(f.vx.kills)} <i></i>${IC2('trophy')} ${nb(f.vx.pvpWins)} <i></i>${IC2('crown')} ${nb(f.vx.brWins)}</div>` : ''}<div class="amact">${actions}</div></div>`; };
@@ -383,7 +383,7 @@
         <form class="amadd" id="am-add"><label>${I.users}<input id="am-nom" placeholder="Nom de joueur" maxlength="20" autocomplete="off"></label><button class="btn pri">Ajouter</button></form></div>
       <section class="amparr">
         <div class="amp1"><span class="eyebrow">Parrainage</span><h2>Invite tes amis, gagnez tous les deux</h2>
-          <p>Ton ami reçoit <b>${nb(R.filleul)} jetons</b> et un avatar exclusif dès son inscription. Quand il atteint le niveau ${R.niv} (environ 1 h de jeu), vous recevez chacun <b>${nb(R.eclats)} éclats VOXIDE</b>, et toi <b>${nb(R.parrain)} jetons</b>.</p>
+          <p>Ton ami reçoit <b>${nb(R.filleul)} jetons</b> et un avatar exclusif dès son inscription. Quand il atteint le niveau ${R.niv} (environ 1 h de jeu), il reçoit <b>${nb(R.filleulNiv)} jetons</b> de plus, et toi <b>${nb(R.parrain)} jetons</b>.</p>
           <div class="amlink"><input readonly value="${esc(lien)}" id="am-lien"><button class="btn pri" id="am-copy">${I.copy} Copier</button></div>
           <small class="amnote">${d.parrainage.filleuls.length ? `${d.parrainage.filleuls.length} invité${d.parrainage.filleuls.length > 1 ? 's' : ''} · ${val} validé${val > 1 ? 's' : ''} : ` + d.parrainage.filleuls.slice(0, 12).map(f => `<span class="${f.valide ? 'ok' : ''}">${esc(f.nom)}</span>`).join(', ') : 'Personne n\'a encore utilisé ton lien.'}</small></div>
         <div class="ampal">${PALIERS.map(n => { const ok = val >= n, rw = recompensesPalier(n); return `<div class="ampl ${ok ? 'ok' : ''}"><span class="amn">${n}</span><div class="amrw">${rw.slice(0, 3).map(it => `<span title="${esc(it.nom)}">${visuel(it.k, it, P.st, 'sm2')}</span>`).join('')}</div><small>${n} ami${n > 1 ? 's' : ''}</small>${ok ? `<i>${I.chk}</i>` : ''}</div>`; }).join('')}</div>

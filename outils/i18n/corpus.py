@@ -20,7 +20,7 @@ seen = []; [seen.append(x) for x in t if x not in seen]; t = seen
 h = ['Paiement sécurisé par itch.io. Nous ne voyons jamais tes informations bancaires. Les éclats n\'ont pas de valeur en argent réel et restent propres à VOXIDE. <a>Conditions</a>',
   'Pas besoin de compte pour jouer. Si tu en crées un, gratuitement, ta progression, tes cosmétiques et tes achats te suivent dans tous nos jeux. Besoin d\'aide pour bien débuter ? Lis notre <a>guide de VOXIDE</a>, ou <a>découvre qui nous sommes</a>.',
   'Recharge tes <em>éclats</em>', 'Thèmes du <em>site</em>',
-  'Ton ami reçoit <b>250 jetons</b> et un avatar exclusif dès son inscription. Quand il atteint le niveau 3 (environ 1 h de jeu), vous recevez chacun <b>100 éclats VOXIDE</b>, et toi <b>300 jetons</b>.',
+  'Ton ami reçoit <b>250 jetons</b> et un avatar exclusif dès son inscription. Quand il atteint le niveau 3 (environ 1 h de jeu), il reçoit <b>150 jetons</b> de plus, et toi <b>300 jetons</b>.',
   'Trois façons<br>de jouer à <em>VOXIDE</em>',
   'Tu gagnes <b>1 jeton par minute de jeu</b> et <b>25 jetons par succès</b>. Certains thèmes se débloquent aussi avec ton niveau ou un succès. Le thème change les couleurs de tout le site.',
   'Tu gagnes <b>1 jeton par minute de jeu</b> et <b>25 jetons par succès</b>. Certains thèmes se débloquent aussi avec ton niveau ou un succès. Le thème change les couleurs de tout le site. <b>Connecte-toi pour acheter un thème.</b>',
