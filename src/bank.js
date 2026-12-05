@@ -96,6 +96,7 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS carrieres (jeu TEXT, nom_bas TEXT, data TEXT, maj INTEGER, PRIMARY KEY (jeu, nom_bas));
       CREATE TABLE IF NOT EXISTS itch_achats (cle TEXT PRIMARY KEY, jeu TEXT, pack TEXT, qte INTEGER, maj INTEGER);
       CREATE TABLE IF NOT EXISTS sauvegardes_jeu (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));
+      CREATE TABLE IF NOT EXISTS sauvegardes_jeu_bak (nom TEXT, jeu TEXT, profil TEXT, maj INTEGER, PRIMARY KEY (nom, jeu));
       CREATE TABLE IF NOT EXISTS profils (nom TEXT PRIMARY KEY, data TEXT, maj INTEGER);
       CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
@@ -393,6 +394,15 @@ export class Bank extends DurableObject {
       if (path === 'sauvegarde-jeu' && m === 'PUT') {
         const j = jeuDe(url.searchParams.get('jeu')); const txt = await req.text(); if (txt.length > 900000) return err('Sauvegarde trop grosse', 413);
         const b = JSON.parse(txt); if (!b || typeof b.profil !== 'object' || !b.profil) return err('Sauvegarde invalide');
+        // ANTI-RECUL : une copie du jeu restée ouverte avec une vieille sauvegarde ne peut plus écraser une sauvegarde plus avancée
+        // (progression = somme des statistiques, qui ne font que monter). On renvoie alors la plus avancée au jeu.
+        const old = this.one('SELECT profil, maj FROM sauvegardes_jeu WHERE nom = ? AND jeu = ?', nom, j);
+        if (old) {
+          let op = null; try { op = JSON.parse(old.profil); } catch (e) { }
+          const sc = p => { let t = 0; const st = p && p.stats; if (st && typeof st === 'object') for (const v of Object.values(st)) if (typeof v === 'number' && isFinite(v) && v > 0) t += v; return t; };
+          if (op && !b.force && sc(b.profil) < sc(op) - 3) return json({ ok: false, plusAncienne: 1, profil: op, maj: old.maj }, 409);
+          this.sql.exec('INSERT INTO sauvegardes_jeu_bak VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET profil = excluded.profil, maj = excluded.maj', nom, j, old.profil, old.maj);
+        }
         const maj = Number(b.maj) || Date.now(); this.sql.exec('INSERT INTO sauvegardes_jeu VALUES (?, ?, ?, ?) ON CONFLICT(nom, jeu) DO UPDATE SET profil = excluded.profil, maj = excluded.maj', nom, j, JSON.stringify(b.profil), maj);
         return json({ ok: true, maj });
       }
