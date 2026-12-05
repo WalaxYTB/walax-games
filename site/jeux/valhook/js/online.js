@@ -134,7 +134,7 @@ export function updateOnline(dt) {
   if (!O.room) return;
   O.teamT = (O.teamT || 0) - G.rdt; if (O.teamT <= 0) { O.teamT = .4; teamTick(); }
   if (G.state === 'menu' && O.wasPlaying) { O.wasPlaying = false; O.last = ''; O.room.presence({ p: null }).catch(() => { }); }
-  O.sendT -= G.rdt; if (O.sendT <= 0 && G.state !== 'menu' && G.slot) { O.wasPlaying = true; O.sendT = .1; sendPresence(false); // 10 envois/s max, et rien si le joueur ne bouge pas }
+  O.sendT -= G.rdt; if (O.sendT <= 0 && G.state !== 'menu' && G.slot) { O.wasPlaying = true; O.sendT = .1; sendPresence(false); }   // 10 envois/s max, et rien si le joueur ne bouge pas
   const myZone = G.zone || 0, meIn = G.player && G.player.pos.x < -2000;
   for (const av of O.avatars.values()) {
     const vis = G.state !== 'menu' && av.seen && av.zone === myZone && !av.indoor && !meIn;

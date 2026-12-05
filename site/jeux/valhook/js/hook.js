@@ -105,7 +105,7 @@ function fishingSpot() {
 }
 function rollCatch() {
   const zone = G.zone; const Z = ZONES[zone]; const spot = fishingSpot();
-  const luck = upg('chance') * .05 + Z.luck + spot.luck + (P.buff > 0 ? .25 : 0) + Math.min(.4, H.dist / 140) + (G.slot ? G.slot.valhalla * .03 : 0) + (H.bait ? H.bait.luck : 0) + (skill('peche') - 1) * .02 + stat('luck') + (buff('chance') ? .25 : 0) + (G.world && G.world.night ? .1 : 0);
+  const luck = upg('chance') * .05 + Z.luck + spot.luck + (P.buff > 0 ? .25 : 0) + Math.min(.4, H.dist / 140) + (G.slot ? G.slot.valhalla * .03 : 0) + (H.bait ? H.bait.luck : 0) + (G.evLuck || 0) + (skill('peche') - 1) * .02 + stat('luck') + (buff('chance') ? .25 : 0) + (G.world && G.world.night ? .1 : 0);
   const w = [62, 24, 9.5, 3.6, .8, .1].map((x, r) => r === 0 ? x : x * (1 + luck * r * 1.3));
   let tot = w.reduce((a, b) => a + b, 0), x = Math.random() * tot, r = 0;
   for (; r < 5; r++) { if (x < w[r]) break; x -= w[r]; }

@@ -155,8 +155,21 @@ function buildWater(scene) {
     sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       vec4 wpw = modelMatrix * vec4(position,1.0);
-      transformed.y += sin(wpw.x*.18 + uTime*1.1)*.12 + cos(wpw.z*.21 + uTime*.9)*.1 + sin((wpw.x+wpw.z)*.37 + uTime*1.7)*.05;
+      float wh = sin(wpw.x*.18 + uTime*1.1)*.12 + cos(wpw.z*.21 + uTime*.9)*.1 + sin((wpw.x+wpw.z)*.37 + uTime*1.7)*.05;
+      transformed.y += wh; vWH = wh; vWP = wpw.xyz;
+    `).replace('void main() {', 'varying float vWH; varying vec3 vWP;\nvoid main() {');
+    // fragment : écume sur les crêtes des vagues + scintillement du soleil + eau plus claire vue de biais
+    sh.fragmentShader = 'uniform float uTime; varying float vWH; varying vec3 vWP;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `
+      #include <dithering_fragment>
+      float crete = smoothstep(.17, .27, vWH + sin(vWP.x*1.7 + uTime*2.0)*.03 + cos(vWP.z*1.3 - uTime*1.6)*.03);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.92,.97,1.0), crete*.55);
+      float sc = pow(max(0.0, sin(vWP.x*2.3 + uTime*3.1) * sin(vWP.z*2.9 - uTime*2.7)), 18.0);
+      gl_FragColor.rgb += vec3(1.0,.95,.8) * sc * .6 * uSun;
+      vec3 vd = normalize(cameraPosition - vWP); float fr = pow(1.0 - clamp(vd.y, 0.0, 1.0), 3.0);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb*1.25 + vec3(.05,.08,.1), fr*.5);
+      gl_FragColor.a = mix(gl_FragColor.a, 1.0, fr*.6);
     `);
+    sh.uniforms.uSun = G.sunUniform; sh.fragmentShader = 'uniform float uSun;\n' + sh.fragmentShader;
   };
   water = new THREE.Mesh(g, waterMat); water.receiveShadow = true; water.renderOrder = 1; scene.add(water);
 }
@@ -401,7 +414,7 @@ export function setIndoors(v) { water.visible = !v && !ZONES[G.zone].abyss; }
 export function applyFog() {
   const s = G.settings; const z = G.zone;
   const far = z === 5 ? Math.min(s.viewDist, 95) : s.viewDist * (z === 2 ? .55 : z === 3 ? .7 : 1);
-  G.scene.fog.near = s.fog ? far * .25 : 1e5; G.scene.fog.far = s.fog ? far : 1e5 + 1;
+  G.scene.fog.near = s.fog ? far * .25 : 1e5; G.scene.fog.far = s.fog ? far : 1e5 + 1; W.fogNear = G.scene.fog.near; W.fogFar = G.scene.fog.far;
   if (G.camera) { G.camera.far = Math.max(2400, far + 100); G.camera.updateProjectionMatrix(); }
 }
 function buildZoneDecor(z) {
@@ -461,7 +474,7 @@ const _tmpC = new THREE.Color(), NIGHT_TOP = new THREE.Color(0x050a1e), NIGHT_BO
 W.light = 1; W.night = false; G.world = W;
 let lantern = null;
 export function updateWorld(dt, t) {
-  G.windUniform.value = t;
+  G.windUniform.value = t; if (G.sunUniform) G.sunUniform.value = W.light ?? 1;
   // ---- cycle jour / nuit ----
   const day = G.slot ? G.slot.day : .38; const ang = (day - .25) * Math.PI * 2; const elev = Math.sin(ang);
   const light = G.zone === 5 ? 1 : clamp(elev * 3 + .45, 0, 1); W.light = light; W.night = light < .35; W.elev = elev;
@@ -471,6 +484,10 @@ export function updateWorld(dt, t) {
     skyMat.uniforms.bot.value.copy(NIGHT_BOT).lerp(W.base.bot, light).lerp(_tmpC.set(0xff8a4a), dusk * .45);
     G.scene.fog.color.copy(NIGHT_FOG).lerp(W.base.fog, light).lerp(_tmpC.set(0xd8784a), dusk * .25);
     hemi.intensity = (W.hemiBase || 1.3) * (.22 + .78 * light); sun.intensity = (W.sunBase || 2.6) * Math.max(0, light * 1.05 - .05);
+    if (W.dim) {   // météo : ciel couvert (ambiance.js)
+      hemi.intensity *= 1 - W.dim * .35; sun.intensity *= 1 - W.dim * .75;
+      _tmpC.set(0x5a6472); skyMat.uniforms.top.value.lerp(_tmpC, W.dim * .7); skyMat.uniforms.bot.value.lerp(_tmpC.set(0x8a93a0), W.dim * .6);
+    }
     if (stars) { stars.material.opacity = clamp(1 - light * 1.6, 0, 1) * (G.zone === 5 ? 0 : 1); stars.position.copy(G.camera.position); stars.rotation.y = day * 2; }
     if (moon) { moon.position.copy(G.camera.position).add(new THREE.Vector3(Math.cos(ang + Math.PI) * 500, Math.sin(ang + Math.PI) * 500, -200)); moon.material.opacity = clamp(1 - light * 1.5, 0, 1); moon.visible = moon.material.opacity > .02 && G.zone !== 5; }
     for (const l of nightLights) l.intensity = clamp(1 - light * 1.4, 0, 1) * (3 + Math.sin(t * 11 + l.position.x) * .4);

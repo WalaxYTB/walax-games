@@ -23,6 +23,7 @@ import { ensureRPG, updateSurvival, addSkill, RES } from './rpg.js';
 import { initGather, updateGather, nearFire, placeCampfire, defense } from './gather.js';
 import { housePrompt, updateInterior, IN, exit as exitHouse } from './interior.js';
 import { W as WORLD, setIndoors } from './world.js';
+import { initAmbiance, updateAmbiance, rayonRarete } from './ambiance.js';
 
 const $ = id => document.getElementById(id);
 
@@ -64,7 +65,7 @@ function applySettings(k) {
   lt.textContent = pick(tips);
   await loadAssets(p => lf.style.width = (p * 80) + '%');
   lf.style.width = '85%'; lt.textContent = 'Construction du village…'; await frame();
-  buildWorld(G.scene); initFX(G.scene);
+  buildWorld(G.scene); initFX(G.scene); initAmbiance(G.scene);
   lf.style.width = '92%'; await frame();
   buildTycoonStatic(); initHook(G.scene); initBoat(); autoColliders(); initGather(); G.defenseFn = defense; initOnline(); initAccount(); initAds(); on('adPause', adMute); buildViewmodel();
   initUI(); applySettings(); applyZone(0);
@@ -179,6 +180,11 @@ on('settings', k => applySettings(k));
 
 // ---------- Événements de jeu ----------
 on('caught', c => {
+  // événements en mer (marée dorée…) et combos de trick shots
+  const evm = (G.evMult || 1) * (c.trick && G.comboBonus > 1 ? G.comboBonus : 1);
+  if (evm !== 1) { c.value = Math.floor(c.value * evm); c.xp = Math.floor(c.xp * Math.min(2, evm)); }
+  G.comboBonus = 1;
+  if (c.r >= 3) rayonRarete(c.r);
   const S = G.slot; S.catches++; addSkill('peche', 8 + c.r * c.r * 8);
   const isNew = !S.codex[c.id]; const cx = S.codex[c.id] ||= { n: 0, s: 0, name: c.name, r: c.r, kind: c.kind, model: c.model, tint: c.tint }; cx.n++; cx.s = Math.max(cx.s, c.stars);
   S.best.value = Math.max(S.best.value, c.value);
@@ -306,8 +312,8 @@ function loop(now) {
     updateGather(dt, WORLD.night); updateInterior(dt);
     updateSurvival(dt, { paused: G.state !== 'play' || P.dead, night: WORLD.night, zone: G.zone, sprint: P.sprinting, moving: P.moving,
       inWater: gAt(P.pos.x, P.pos.z) < -.15 && !BOAT.driving, lantern: G.slot.owned && G.slot.owned.lanterne, nearFire: !!nearFire(P.pos), indoors: !!IN.cur || BOAT.driving && false,
-      raining: false, damage: d => { if (P.dead) return; P.hp -= d; if (P.hp <= 0) { P.hp = 0; P.dead = true; emit('death'); } } });
-    updateWorld(dt, G.time); updateFX(dt); updateInteract(); updateHUD(rdt); updateTutorial(rdt);
+      raining: !!G.weatherRain, damage: d => { if (P.dead) return; P.hp -= d; if (P.hp <= 0) { P.hp = 0; P.dead = true; emit('death'); } } });
+    updateWorld(dt, G.time); updateAmbiance(dt, G.time); updateFX(dt); updateInteract(); updateHUD(rdt); updateTutorial(rdt);
     G.slot.playtime += rdt;
     saveT += rdt; if (saveT > 30) { saveT = 0; G.wantThumb = true; }
     if (G.state === 'panel' && UI.panel && Math.random() < .05) { /* panneaux vivants */ }

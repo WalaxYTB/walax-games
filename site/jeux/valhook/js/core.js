@@ -10,7 +10,7 @@ export const G = {
   settings: null, profile: null, slot: null, slotIndex: -1,
   input: { keys: {}, mouse: { dx: 0, dy: 0, l: false, r: false, lPressed: false, lReleased: false, rPressed: false }, locked: false },
   colliders: [], interactables: [], enemies: [], particles: null,
-  windUniform: { value: 0 },
+  windUniform: { value: 0 }, sunUniform: { value: 1 },
   player: null, zone: 0,
 };
 
