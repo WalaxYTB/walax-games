@@ -153,6 +153,7 @@ export class Bank extends DurableObject {
       CREATE TABLE IF NOT EXISTS amis (a TEXT, b TEXT, etat TEXT, quand INTEGER, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS codes_vx (code TEXT PRIMARY KEY, nom TEXT);
       CREATE TABLE IF NOT EXISTS cadeaux (h TEXT, nom TEXT, quand INTEGER, PRIMARY KEY (h, nom));
+      CREATE TABLE IF NOT EXISTS itch_comptes (uid TEXT PRIMARY KEY, nom TEXT, maj INTEGER);
       CREATE TABLE IF NOT EXISTS scores (nom TEXT, cle TEXT, val INTEGER, maj INTEGER, PRIMARY KEY (nom, cle));
       CREATE INDEX IF NOT EXISTS scores_cle ON scores (cle, val DESC);
       CREATE TABLE IF NOT EXISTS createurs (code TEXT PRIMARY KEY, nom TEXT UNIQUE, chaine TEXT, plateforme TEXT, abonnes INTEGER, vues INTEGER, contact TEXT, paiement TEXT, note TEXT, statut TEXT, cree INTEGER, decide INTEGER);
@@ -274,12 +275,15 @@ export class Bank extends DurableObject {
         if (!Object.keys(P).length) return err('Les achats itch.io ne sont pas encore activés', 503);
         const api = (u, tok) => fetch('https://api.itch.io' + u, { headers: { Authorization: 'Bearer ' + (tok || KEY) } }).then(r => r.json()).catch(() => ({}));
         let uid = null, gems = 0; const lignes = [];
-        const qui = this.user(req);   // compte Walax du joueur (si le jeu l'envoie) : sert au programme créateurs
+        let qui = this.user(req);   // compte Walax du joueur (si le jeu l'envoie) : sert au programme créateurs
+        // sinon (.exe, itch.io) : on retrouve le compte Walax déjà lié à ce compte itch.io (voir plus bas)
         const prendre = (cle, pack, qte) => { if (this.one('SELECT cle FROM itch_achats WHERE cle = ?', cle)) return; this.sql.exec('INSERT INTO itch_achats VALUES (?, ?, ?, ?, ?)', cle, j, pack, qte, Date.now()); const pk = JEUX[j].packs[pack]; gems += (pk.runes + pk.bonus) * qte; lignes.push({ pack, nom: pk.nom, qte });
           try { const brut = centsDe((P[pack] || {}).prix) * qte; this.venteCreateur('itch:' + cle, qui, j, pack, brut, Math.round(brut * (1 - CREA.itchPart)), 'USD'); } catch (e) { } };
         const achatsDe = async (user, pack, gid) => { const r = await api('/games/' + gid + '/purchases?user_id=' + encodeURIComponent(user)); for (const a of (Array.isArray(r.purchases) ? r.purchases : r.purchases && typeof r.purchases === 'object' ? Object.values(r.purchases) : [])) if (!a.status || /^(complete|completed|success|successful|paid)$/i.test(String(a.status))) prendre('p:' + a.id, pack, Math.max(1, a.quantity | 0 || 1)); };
         if (b.token) try {   // compte itch.io connecté (OAuth) : on lit son identifiant, impossible à falsifier
           const tok = String(b.token).slice(0, 200), pr = await api('/profile', tok); uid = pr && pr.user && pr.user.id;
+          if (uid) { if (qui) this.sql.exec('INSERT INTO itch_comptes VALUES (?, ?, ?) ON CONFLICT(uid) DO UPDATE SET nom = excluded.nom, maj = excluded.maj', String(uid), qui, Date.now());
+            else { const l = this.one('SELECT nom FROM itch_comptes WHERE uid = ?', String(uid)); if (l) qui = l.nom; } }
           if (!uid && !b.cle) return err('Connexion itch.io expirée : reconnecte ton compte', 401);
           // clés possédées par le joueur (son propre jeton, portée profile:owned) : pas besoin de la clé API du vendeur
           const ids = Object.fromEntries(Object.entries(P).filter(([k]) => JEUX[j].packs[k]).map(([k, v]) => [String(v.id), k]));
